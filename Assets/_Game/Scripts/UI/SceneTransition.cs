@@ -1,0 +1,209 @@
+using System.Collections;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using UnityEngine.UI;
+
+namespace LoveChronicle.UI
+{
+    public sealed class SceneTransition : MonoBehaviour
+    {
+        private const float WarningFadeSeconds = 1f;
+        private const float WarningHoldSeconds = 1.5f;
+        private const float BlackScreenHoldSeconds = 0.75f;
+        private const float WarningPixelScale = 10f;
+        private const float WarningSpriteGap = 6f;
+
+        private static SceneTransition _active;
+        private CanvasGroup _curtain;
+
+#if UNITY_EDITOR
+        public static event System.Action<ScreenOrientation> EditorOrientationRequested;
+#endif
+
+        public static void Load(string sceneName, ScreenOrientation orientation, float fadeSeconds,
+            Sprite rotationIcon, Sprite rotationMessage)
+        {
+            if (_active != null)
+            {
+                return;
+            }
+
+            if (!Application.CanStreamedLevelBeLoaded(sceneName))
+            {
+                Debug.LogError($"Scene '{sceneName}' is missing from the build settings.");
+                return;
+            }
+
+            var root = new GameObject("SceneTransition", typeof(RectTransform), typeof(Canvas),
+                typeof(CanvasScaler), typeof(GraphicRaycaster), typeof(CanvasGroup));
+            var canvas = root.GetComponent<Canvas>();
+            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            canvas.sortingOrder = short.MaxValue;
+
+            var scaler = root.GetComponent<CanvasScaler>();
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(1080f, 1080f);
+            scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
+
+            var curtainObject = new GameObject("BlackCurtain", typeof(RectTransform), typeof(Image));
+            var curtainRect = curtainObject.GetComponent<RectTransform>();
+            curtainRect.SetParent(root.transform, false);
+            curtainRect.anchorMin = Vector2.zero;
+            curtainRect.anchorMax = Vector2.one;
+            curtainRect.offsetMin = Vector2.zero;
+            curtainRect.offsetMax = Vector2.zero;
+            curtainObject.GetComponent<Image>().color = Color.black;
+
+            _active = root.AddComponent<SceneTransition>();
+            _active._curtain = root.GetComponent<CanvasGroup>();
+            _active._curtain.alpha = 0f;
+            _active._curtain.blocksRaycasts = true;
+            DontDestroyOnLoad(root);
+            _active.StartCoroutine(_active.Run(sceneName, orientation, Mathf.Max(0f, fadeSeconds), rotationIcon, rotationMessage));
+        }
+
+        public static void SetOrientation(ScreenOrientation orientation)
+        {
+#if UNITY_EDITOR
+            EditorOrientationRequested?.Invoke(orientation);
+#elif UNITY_ANDROID || UNITY_IOS
+            if (Screen.orientation != orientation)
+            {
+                Screen.orientation = orientation;
+            }
+#endif
+        }
+
+        private IEnumerator Run(string sceneName, ScreenOrientation orientation, float fadeSeconds,
+            Sprite rotationIcon, Sprite rotationMessage)
+        {
+            yield return FadeTo(_curtain, 1f, fadeSeconds);
+            Canvas.ForceUpdateCanvases();
+            yield return null;
+
+            var warning = GameInterfaceSettings.RotationHintEnabled
+                ? CreateRotationWarning(rotationIcon, rotationMessage)
+                : null;
+            var sceneLoad = SceneManager.LoadSceneAsync(sceneName, LoadSceneMode.Single);
+            sceneLoad.allowSceneActivation = false;
+
+            if (warning != null)
+            {
+                yield return FadeTo(warning, 1f, WarningFadeSeconds);
+                yield return new WaitForSecondsRealtime(WarningHoldSeconds);
+            }
+
+            while (sceneLoad.progress < 0.9f)
+            {
+                yield return null;
+            }
+
+            if (warning != null)
+            {
+                yield return FadeTo(warning, 0f, WarningFadeSeconds);
+                Destroy(warning.gameObject);
+                yield return new WaitForSecondsRealtime(BlackScreenHoldSeconds);
+            }
+
+            SetOrientation(orientation);
+#if UNITY_EDITOR || UNITY_ANDROID || UNITY_IOS
+            var orientationDeadline = Time.realtimeSinceStartup + 3f;
+            yield return WaitForOrientation(orientation, orientationDeadline);
+#endif
+            sceneLoad.allowSceneActivation = true;
+            yield return sceneLoad;
+
+#if UNITY_EDITOR || UNITY_ANDROID || UNITY_IOS
+            yield return WaitForOrientation(orientation, orientationDeadline);
+#endif
+
+            // Keep the curtain opaque until the new scene and its canvas have been rendered.
+            Canvas.ForceUpdateCanvases();
+            yield return null;
+            yield return FadeTo(_curtain, 0f, fadeSeconds);
+            Destroy(gameObject);
+        }
+
+#if UNITY_EDITOR || UNITY_ANDROID || UNITY_IOS
+        private static IEnumerator WaitForOrientation(ScreenOrientation orientation, float deadline)
+        {
+            if (Application.isBatchMode)
+            {
+                yield break;
+            }
+
+            var landscape = orientation == ScreenOrientation.LandscapeLeft || orientation == ScreenOrientation.LandscapeRight;
+            yield return null;
+            while ((landscape ? Screen.width <= Screen.height : Screen.height <= Screen.width) &&
+                   Time.realtimeSinceStartup < deadline)
+            {
+                yield return null;
+            }
+        }
+#endif
+
+        private CanvasGroup CreateRotationWarning(Sprite icon, Sprite message)
+        {
+            if (icon == null || message == null)
+            {
+                Debug.LogWarning("LoveChronicle: rotation warning sprites are missing.");
+                return null;
+            }
+
+            var warningObject = new GameObject("RotationWarning", typeof(RectTransform), typeof(CanvasGroup));
+            var rect = warningObject.GetComponent<RectTransform>();
+            rect.SetParent(transform, false);
+            rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 0.5f);
+            rect.anchoredPosition = Vector2.zero;
+            rect.sizeDelta = new Vector2(Mathf.Max(icon.rect.width, message.rect.width),
+                icon.rect.height + WarningSpriteGap + message.rect.height) * WarningPixelScale;
+
+            CreateWarningSprite(rect, "RotatePhone", icon, message.rect.height + WarningSpriteGap);
+            CreateWarningSprite(rect, "Message", message, 0f);
+
+            var group = warningObject.GetComponent<CanvasGroup>();
+            group.alpha = 0f;
+            group.interactable = false;
+            group.blocksRaycasts = false;
+            return group;
+        }
+
+        private static void CreateWarningSprite(RectTransform parent, string name, Sprite sprite, float bottom)
+        {
+            var imageObject = new GameObject(name, typeof(RectTransform), typeof(Image));
+            var rect = imageObject.GetComponent<RectTransform>();
+            rect.SetParent(parent, false);
+            rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 0f);
+            rect.pivot = new Vector2(0.5f, 0f);
+            rect.anchoredPosition = new Vector2(0f, bottom * WarningPixelScale);
+            rect.sizeDelta = sprite.rect.size * WarningPixelScale;
+
+            var image = imageObject.GetComponent<Image>();
+            image.sprite = sprite;
+            image.preserveAspect = true;
+            image.raycastTarget = false;
+        }
+
+        private static IEnumerator FadeTo(CanvasGroup group, float targetAlpha, float duration)
+        {
+            var startAlpha = group.alpha;
+            var elapsed = 0f;
+            while (elapsed < duration)
+            {
+                elapsed += Time.unscaledDeltaTime;
+                group.alpha = Mathf.SmoothStep(startAlpha, targetAlpha, elapsed / duration);
+                yield return null;
+            }
+
+            group.alpha = targetAlpha;
+        }
+
+        private void OnDestroy()
+        {
+            if (_active == this)
+            {
+                _active = null;
+            }
+        }
+    }
+}

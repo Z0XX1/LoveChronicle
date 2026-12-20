@@ -1,0 +1,442 @@
+fileFormatVersion: 2
+guid: 06f19a2a2c189904d9b2a539fe8b2372
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: 6283889055163367797
+    second: logoFINALEwithoutsummer_0
+  - first:
+      213: 6207408948941454748
+    second: logoFINALEwithoutsummer_1
+  - first:
+      213: -8365554067307175424
+    second: logoFINALEwithoutsummer_2
+  - first:
+      213: 1006133733324071399
+    second: logoFINALEwithoutsummer_3
+  - first:
+      213: -7824370496658895801
+    second: logoFINALEwithoutsummer_4
+  - first:
+      213: 1065309928383342112
+    second: logoFINALEwithoutsummer_5
+  - first:
+      213: 622432846507149639
+    second: logoFINALEwithoutsummer_6
+  - first:
+      213: 5769976837632893172
+    second: logoFINALEwithoutsummer_7
+  - first:
+      213: -5748486739339904447
+    second: logoFINALEwithoutsummer_8
+  - first:
+      213: 7379550906736085292
+    second: logoFINALEwithoutsummer_9
+  - first:
+      213: -1564029283154134088
+    second: logoFINALEwithoutsummer_10
+  - first:
+      213: 4758558506732528543
+    second: logoFINALEwithoutsummer_11
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 0
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 0
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Android
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: logoFINALEwithoutsummer_0
+      rect:
+        serializedVersion: 2
+        x: 74
+        y: 26
+        width: 56
+        height: 86
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5714afc5dcbd43750800000000000000
+      internalID: 6283889055163367797
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: logoFINALEwithoutsummer_1
+      rect:
+        serializedVersion: 2
+        x: 131
+        y: 89
+        width: 47
+        height: 59
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c9d7c310d85252650800000000000000
+      internalID: 6207408948941454748
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: logoFINALEwithoutsummer_2
+      rect:
+        serializedVersion: 2
+        x: 176
+        y: 0
+        width: 59
+        height: 195
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 002e4dcf5e497eb80800000000000000
+      internalID: -8365554067307175424
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: logoFINALEwithoutsummer_3
+      rect:
+        serializedVersion: 2
+        x: 239
+        y: 89
+        width: 50
+        height: 59
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7e1a15bbc4186fd00800000000000000
+      internalID: 1006133733324071399
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: logoFINALEwithoutsummer_4
+      rect:
+        serializedVersion: 2
+        x: 293
+        y: 89
+        width: 47
+        height: 71
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 74c89931d704a6390800000000000000
+      internalID: -7824370496658895801
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: logoFINALEwithoutsummer_5
+      rect:
+        serializedVersion: 2
+        x: 353
+        y: 26
+        width: 62
+        height: 110
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0266cf05cbdb8ce00800000000000000
+      internalID: 1065309928383342112
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: logoFINALEwithoutsummer_6
+      rect:
+        serializedVersion: 2
+        x: 2
+        y: 17
+        width: 77
+        height: 68
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7490898406353a800800000000000000
+      internalID: 622432846507149639
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: logoFINALEwithoutsummer_7
+      rect:
+        serializedVersion: 2
+        x: 134
+        y: 26
+        width: 41
+        height: 59
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4f02759fc53131050800000000000000
+      internalID: 5769976837632893172
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: logoFINALEwithoutsummer_8
+      rect:
+        serializedVersion: 2
+        x: 236
+        y: 26
+        width: 50
+        height: 59
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 14af99174c54930b0800000000000000
+      internalID: -5748486739339904447
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: logoFINALEwithoutsummer_9
+      rect:
+        serializedVersion: 2
+        x: 290
+        y: 26
+        width: 26
+        height: 59
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c298aed737e696660800000000000000
+      internalID: 7379550906736085292
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: logoFINALEwithoutsummer_10
+      rect:
+        serializedVersion: 2
+        x: 320
+        y: 26
+        width: 44
+        height: 59
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8bbf94f47a37b4ae0800000000000000
+      internalID: -1564029283154134088
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: logoFINALEwithoutsummer_11
+      rect:
+        serializedVersion: 2
+        x: 419
+        y: 8
+        width: 77
+        height: 77
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f93a4bcffbbc90240800000000000000
+      internalID: 4758558506732528543
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 5e97eb03825dee720800000000000000
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      logoFINALEwithoutsummer_0: 6283889055163367797
+      logoFINALEwithoutsummer_1: 6207408948941454748
+      logoFINALEwithoutsummer_10: -1564029283154134088
+      logoFINALEwithoutsummer_11: 4758558506732528543
+      logoFINALEwithoutsummer_2: -8365554067307175424
+      logoFINALEwithoutsummer_3: 1006133733324071399
+      logoFINALEwithoutsummer_4: -7824370496658895801
+      logoFINALEwithoutsummer_5: 1065309928383342112
+      logoFINALEwithoutsummer_6: 622432846507149639
+      logoFINALEwithoutsummer_7: 5769976837632893172
+      logoFINALEwithoutsummer_8: -5748486739339904447
+      logoFINALEwithoutsummer_9: 7379550906736085292
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

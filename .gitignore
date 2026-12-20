@@ -112,3 +112,9 @@ InitTestScene*.unity*
 
 # Auto-generated cache in Assets folder
 /[Aa]ssets/[Ss]ceneDependencyCache*
+
+# LoveChronicle backend source is part of the project; only its generated output and secrets are ignored.
+!/Server/**/*.csproj
+/Server/**/bin/
+/Server/**/obj/
+/Server/.env
