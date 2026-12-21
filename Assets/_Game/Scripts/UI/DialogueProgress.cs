@@ -48,6 +48,10 @@ namespace LoveChronicle.UI
             _previewProgress = null;
         }
 
+#if UNITY_EDITOR
+        public static void ResetWelcomeForTesting() => ResetPreviewProgress();
+#endif
+
         public static WelcomeDialogueProgress Load(string profileId = null)
         {
             if (ReplayWelcomeInEditor)
@@ -76,6 +80,7 @@ namespace LoveChronicle.UI
         {
             if (Load() != null)
             {
+                AchievementProgress.Unlock(AchievementProgress.WelcomeDialogue);
                 return;
             }
 
@@ -93,6 +98,7 @@ namespace LoveChronicle.UI
             }
 
             ApplyServerProgress(progress);
+            AchievementProgress.Unlock(AchievementProgress.WelcomeDialogue);
         }
 
         public static void ApplyServerProgress(WelcomeDialogueProgress progress, string profileId = null)
@@ -109,7 +115,7 @@ namespace LoveChronicle.UI
                 (localCompletedAt < completedAt || localCompletedAt == completedAt &&
                     string.CompareOrdinal(local.outcome, progress.outcome) <= 0))
             {
-                AchievementProgress.Unlock(AchievementProgress.WelcomeDialogue, profileId);
+                AchievementProgress.RestoreFromHistory(AchievementProgress.WelcomeDialogue, profileId);
                 return;
             }
             var key = Key(profileId);
@@ -119,7 +125,7 @@ namespace LoveChronicle.UI
                 PlayerPrefs.SetString(key, json);
                 PlayerPrefs.Save();
             }
-            AchievementProgress.Unlock(AchievementProgress.WelcomeDialogue, profileId);
+            AchievementProgress.RestoreFromHistory(AchievementProgress.WelcomeDialogue, profileId);
         }
 
         private static string Key(string profileId)

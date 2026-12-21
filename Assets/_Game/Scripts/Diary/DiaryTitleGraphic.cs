@@ -24,13 +24,16 @@ namespace LoveChronicle.Diary
         private string _title = string.Empty;
         private float _maximumPixelSize;
         private bool _alignBaselineToBottom;
+        private bool _centerVisibleGlyphs;
 
         public override Texture mainTexture => _mask != null ? _mask : Texture2D.whiteTexture;
 
-        public void Configure(Texture2D source, float maximumPixelSize, Color ink, bool alignBaselineToBottom = false)
+        public void Configure(Texture2D source, float maximumPixelSize, Color ink, bool alignBaselineToBottom = false,
+            bool centerVisibleGlyphs = false)
         {
             _maximumPixelSize = maximumPixelSize;
             _alignBaselineToBottom = alignBaselineToBottom;
+            _centerVisibleGlyphs = centerVisibleGlyphs;
             color = ink;
             raycastTarget = false;
             if (source == null || source.width < 19 * CellSize || source.height < 3 * CellSize)
@@ -153,12 +156,12 @@ namespace LoveChronicle.Diary
             SetVerticesDirty();
         }
 
-        public float PreferredWidth => MeasureTitle(out _) * _maximumPixelSize;
+        public float PreferredWidth => MeasureTitle(out _, out _) * _maximumPixelSize;
 
         protected override void OnPopulateMesh(VertexHelper vertices)
         {
             vertices.Clear();
-            var width = MeasureTitle(out var lowestGlyph);
+            var width = MeasureTitle(out var lowestGlyph, out var highestGlyph);
             var area = rectTransform.rect;
             if (width <= 0 || area.width <= 0f || area.height <= 0f)
             {
@@ -169,7 +172,7 @@ namespace LoveChronicle.Diary
             var x = area.center.x - width * scale * 0.5f;
             var y = _alignBaselineToBottom
                 ? area.yMin - lowestGlyph * scale
-                : area.center.y - LogicalHeight * scale * 0.5f;
+                : area.center.y - (_centerVisibleGlyphs ? lowestGlyph + highestGlyph : LogicalHeight) * scale * 0.5f;
             var previousWasLetter = false;
             foreach (var character in _title)
             {
@@ -197,10 +200,11 @@ namespace LoveChronicle.Diary
             }
         }
 
-        private int MeasureTitle(out int lowestGlyph)
+        private int MeasureTitle(out int lowestGlyph, out int highestGlyph)
         {
             var width = 0;
             lowestGlyph = LogicalHeight;
+            highestGlyph = 0;
             var previousWasLetter = false;
             foreach (var character in _title)
             {
@@ -213,6 +217,7 @@ namespace LoveChronicle.Diary
                 {
                     width += glyph.width + (previousWasLetter ? 1 : 0);
                     lowestGlyph = Mathf.Min(lowestGlyph, glyph.bottom);
+                    highestGlyph = Mathf.Max(highestGlyph, glyph.bottom + glyph.height);
                     previousWasLetter = true;
                 }
             }

@@ -41,10 +41,12 @@ namespace LoveChronicle.UI
         private TMP_InputField _diaryEntry;
         private RectTransform _pageViewport;
         private float _diaryViewportHeight = -1f;
+        private bool _showAdminAchievements;
 
         [Serializable] private sealed class TextPayload { public string text; }
         [Serializable] private sealed class Success { public bool success; }
         [Serializable] private sealed class CalendarPayload { public int remainingDays; }
+        [Serializable] private sealed class AchievementPayload { public bool unlocked; }
 
         private void Awake()
         {
@@ -72,7 +74,8 @@ namespace LoveChronicle.UI
             {
                 _ui.Button(_tabs, "Окружение", () => SelectTab(0)),
                 _ui.Button(_tabs, "Дневник", () => SelectTab(1)),
-                _ui.Button(_tabs, "Диалоги", () => SelectTab(2))
+                _ui.Button(_tabs, "Диалоги", () => SelectTab(2)),
+                _ui.Button(_tabs, "Ачивки", () => SelectTab(3))
             };
             UpdateTabs();
             _content = _ui.Scroll(_root);
@@ -134,6 +137,7 @@ namespace LoveChronicle.UI
             if (_busy || !DeviceIdentity.CanOpenAdmin) yield break;
             _busy = true;
             SetStatus("Загрузка данных игрока...");
+            yield return AchievementProgress.Synchronize();
             AdminDashboard snapshot = null;
             string error = null;
             yield return GameServer.Send<AdminDashboard>(Api + "/dashboard", "GET", null, true, (data, failure) => { snapshot = data; error = failure; });
@@ -149,6 +153,7 @@ namespace LoveChronicle.UI
                 yield break;
             }
             _dashboard = snapshot;
+            AchievementProgress.ApplySnapshot(snapshot.adminAchievements, "admin");
             SetStatus("");
             _tabs.gameObject.SetActive(true);
             _refreshButton.gameObject.SetActive(true);
@@ -173,7 +178,75 @@ namespace LoveChronicle.UI
             UpdateTabs();
             if (_tab == 0) ShowEnvironment();
             else if (_tab == 1) ShowDiary();
-            else ShowDialogueHistory();
+            else if (_tab == 2) ShowDialogueHistory();
+            else ShowAchievements();
+        }
+
+        private void ShowAchievements()
+        {
+            var snapshot = _showAdminAchievements ? _dashboard.adminAchievements : _dashboard.playerAchievements;
+            var profile = _showAdminAchievements ? "admin" : "wife";
+            var profiles = _ui.Row(_content);
+            _ui.Button(profiles, "Игрок", () => Navigate(() => { _showAdminAchievements = false; ShowTab(); }), primary: !_showAdminAchievements);
+            _ui.Button(profiles, "Мои достижения", () => Navigate(() => { _showAdminAchievements = true; ShowTab(); }), primary: _showAdminAchievements);
+            if (snapshot == null || snapshot.definitions == null)
+            {
+                _ui.Label(_content, "Сервер не предоставил список достижений.");
+                return;
+            }
+            var unlocked = snapshot.unlockedIds ?? Array.Empty<string>();
+            var actions = _ui.Row(_content);
+            _ui.Button(actions, "Сбросить все", () =>
+            {
+                Confirm(_showAdminAchievements ? "Сбросить все твои достижения?" : "Сбросить все достижения игрока?",
+                    () => StartCoroutine(MutateAchievements(profile, Api + "/achievements/reset/" + profile, null, "Сброс достижений...")));
+            });
+
+            _ui.Heading(_content, $"Открытые {unlocked.Length}/{snapshot.definitions.Length}");
+            foreach (var achievement in snapshot.definitions.Where(item => unlocked.Contains(item.id)))
+                ShowAchievementEntry(achievement, profile, true);
+            _ui.Heading(_content, "Закрытые");
+            foreach (var achievement in snapshot.definitions.Where(item => !unlocked.Contains(item.id)))
+                ShowAchievementEntry(achievement, profile, false);
+        }
+
+        private void ShowAchievementEntry(AchievementDefinition achievement, string profile, bool unlocked)
+        {
+            var card = _ui.Card(_content, "Achievement");
+            var row = _ui.Row(card, 80);
+            var label = _ui.Label(row, achievement.Text, 32);
+            AdminUi.Width(label.rectTransform, 0, 1);
+            var action = unlocked ? "Забрать" : "Выдать";
+            _ui.Button(row, action, () =>
+            {
+                var recipient = profile == "admin" ? "себе" : "игроку";
+                var question = unlocked ? $"Забрать достижение у {(profile == "admin" ? "себя" : "игрока")}?" : $"Выдать достижение {recipient}?";
+                Confirm(question + "\n" + achievement.Text, () => StartCoroutine(MutateAchievements(profile,
+                    Api + "/achievements/" + profile + "/" + UnityEngine.Networking.UnityWebRequest.EscapeURL(achievement.Id),
+                    new AchievementPayload { unlocked = !unlocked }, "Обновление достижения...")));
+            }, 64, primary: !unlocked, width: 174);
+        }
+
+        private IEnumerator MutateAchievements(string profile, string path, object payload, string status)
+        {
+            if (_busy) yield break;
+            _busy = true;
+            SetStatus(status);
+            AchievementSyncResponse response = null;
+            string error = null;
+            yield return GameServer.Send<AchievementSyncResponse>(path, "PUT", payload, true,
+                (data, failure) => { response = data; error = failure; });
+            _busy = false;
+            if (response?.success != true)
+            {
+                SetStatus(error ?? "Не удалось обновить достижения.");
+                yield break;
+            }
+            AchievementProgress.ApplySnapshot(response.achievements, profile);
+            if (profile == "admin") _dashboard.adminAchievements = response.achievements;
+            else _dashboard.playerAchievements = response.achievements;
+            SetStatus("");
+            ShowTab();
         }
 
         private void ShowEnvironment()
@@ -698,6 +771,7 @@ namespace LoveChronicle.UI
 
         private void OnDestroy()
         {
+            AchievementProgress.CancelSync();
             if (_previewBackground == null) return;
             _previewBackground.Release();
             Destroy(_previewBackground);

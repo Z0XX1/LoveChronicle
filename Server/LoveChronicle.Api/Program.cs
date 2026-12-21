@@ -24,11 +24,13 @@ var enforceDeviceAccess = bool.TryParse(
 builder.Services.AddSingleton(_ => NpgsqlDataSource.Create(connectionString));
 builder.Services.AddSingleton<CalendarRepository>();
 builder.Services.AddSingleton<AdminRepository>();
+builder.Services.AddSingleton<AchievementRepository>();
 
 var app = builder.Build();
 var repository = app.Services.GetRequiredService<CalendarRepository>();
 await repository.InitializeAsync();
 await app.Services.GetRequiredService<AdminRepository>().InitializeAsync();
+await app.Services.GetRequiredService<AchievementRepository>().InitializeAsync();
 
 if (adminKey == "change-me-before-hosting")
 {

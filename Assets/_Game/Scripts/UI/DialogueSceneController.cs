@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Linq;
+using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -13,9 +14,14 @@ namespace LoveChronicle.UI
         [SerializeField] private PigDialogueView dialogueView;
         [SerializeField, Min(0f)] private float knockPauseSeconds = 0.35f;
         [SerializeField, Min(0f)] private float reactionPauseSeconds = 2f;
+        [Header("Welcome achievement")]
+        [SerializeField] private Sprite achievementPlaque;
+        [SerializeField] private TMP_FontAsset achievementFont;
 
         private Coroutine _dialogue;
         private bool _returning;
+        private bool _finishingWelcome;
+        private AchievementNotification _achievementNotification;
 
         private void Awake()
         {
@@ -25,7 +31,7 @@ namespace LoveChronicle.UI
 
         private void Start()
         {
-            if (DialogueProgress.Load() == null)
+            if (DialogueProgress.Load() == null || AchievementProgress.CanReplayWelcome)
             {
                 _dialogue = StartCoroutine(WelcomeDialogue());
             }
@@ -68,7 +74,11 @@ namespace LoveChronicle.UI
             ReturnToMain();
         }
 
-        private void OnDestroy() => RemoteGameProgress.CancelSync();
+        private void OnDestroy()
+        {
+            RemoteGameProgress.CancelSync();
+            if (_achievementNotification != null) Destroy(_achievementNotification.gameObject);
+        }
 
         private void Update()
         {
@@ -80,7 +90,7 @@ namespace LoveChronicle.UI
 
         public void ReturnToMain()
         {
-            if (_returning || SceneTransition.IsRunning)
+            if (_returning || _finishingWelcome || SceneTransition.IsRunning)
             {
                 return;
             }
@@ -111,10 +121,8 @@ namespace LoveChronicle.UI
             {
                 dialogueView.SetEmotion(6);
                 yield return dialogueView.Say("Ну ладно( Не думал что это для тебя дефолт...");
-                yield return dialogueView.Say("Если хочешь забрать ачивку сразу, то забирай и уходи отсюда.");
-                DialogueProgress.Complete(WelcomeDialogueProgress.Offended);
-                _dialogue = null;
-                ReturnToMain();
+                yield return dialogueView.Say("Если хочешь забрать ачивку сразу, то забирай и уходи отсюда.", false);
+                yield return FinishWelcome(WelcomeDialogueProgress.Offended);
                 yield break;
             }
 
@@ -147,8 +155,23 @@ namespace LoveChronicle.UI
             yield return dialogueView.Say("В общем, надеюсь тебе сё понятно, а пока иди потыкайся в игрушке и заходи ко мне через 5 минуток.");
             yield return dialogueView.Say("Ты увидишь над кнопкой такой красный маячок-напоминание о том, что можешь ко мне зайти.");
             dialogueView.SetEmotion(12);
-            yield return dialogueView.Say("Ну сё, давай любимая, приятного пользования! Надеюсь ожидания стоили того!");
-            DialogueProgress.Complete(WelcomeDialogueProgress.Welcomed);
+            yield return dialogueView.Say("Ну сё, давай любимая, приятного пользования! Надеюсь ожидания стоили того!", false);
+            yield return FinishWelcome(WelcomeDialogueProgress.Welcomed);
+        }
+
+        private IEnumerator FinishWelcome(string outcome)
+        {
+            _finishingWelcome = true;
+            dialogueView.DisableInput();
+            DialogueProgress.Complete(outcome);
+            yield return new WaitForSecondsRealtime(1f);
+            if (AchievementProgress.IsPending(AchievementProgress.WelcomeDialogue))
+            {
+                _achievementNotification = AchievementNotification.Create(achievementPlaque, achievementFont,
+                    new Vector2(2340, 1080), automatic: false);
+                yield return _achievementNotification.PresentPending(AchievementProgress.WelcomeDialogue);
+            }
+            _finishingWelcome = false;
             _dialogue = null;
             ReturnToMain();
         }

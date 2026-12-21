@@ -24,11 +24,37 @@ internal static class AdminEndpoints
             return await next(context);
         });
 
-        admin.MapGet("/dashboard", async (AdminRepository repo, CalendarRepository calendar, CancellationToken ct) =>
+        admin.MapGet("/dashboard", async (AdminRepository repo, CalendarRepository calendar, AchievementRepository achievements, CancellationToken ct) =>
         {
             var state = await calendar.GetOrCreateStateAsync(Player, 365, ct);
             return Results.Ok(new AdminDashboard(true, await repo.GetEnvironmentAsync(Player, ct), await repo.GetDiaryAsync(Player, ct),
-                await repo.GetDialoguesAsync(Player, false, ct), await repo.GetRunsAsync(Player, ct), await calendar.GetWelcomeDialogueAsync(Player, ct), state.RemainingDays));
+                await repo.GetDialoguesAsync(Player, false, ct), await repo.GetRunsAsync(Player, ct), await calendar.GetWelcomeDialogueAsync(Player, ct), state.RemainingDays,
+                await achievements.SynchronizeAsync(Player, -1, [], ct), await achievements.SynchronizeAsync("admin", -1, [], ct)));
+        });
+
+        admin.MapPut("/achievements/reset/{profile}", async (string profile, AchievementRepository achievements, CancellationToken ct) =>
+        {
+            if (profile is not ("wife" or "admin")) return Results.BadRequest(new { error = "Некорректный профиль." });
+            return Results.Ok(new AchievementSyncResponse(true, await achievements.ResetAsync(profile, ct)));
+        });
+
+        admin.MapPut("/achievements/{profile}/{id}", async (string profile, string id, AchievementUpdateRequest request,
+            AchievementRepository achievements, CancellationToken ct) =>
+        {
+            if (profile is not ("wife" or "admin")) return Results.BadRequest(new { error = "Некорректный профиль." });
+            if (!AchievementCatalog.Definitions.Any(definition => definition.Id == id))
+                return Results.NotFound(new { error = "Достижение не найдено." });
+            return Results.Ok(new AchievementSyncResponse(true, await achievements.SetUnlockedAsync(profile, id, request.Unlocked, ct)));
+        });
+
+        app.MapPost("/api/v1/achievements/sync", async (AchievementSyncRequest request, AchievementRepository achievements, CalendarRepository calendar, CancellationToken ct) =>
+        {
+            if (request.ProfileId is not ("wife" or "admin") || string.IsNullOrWhiteSpace(request.DeviceId) || request.DeviceId.Length > 64 ||
+                request.Generation < 0 || (request.UnlockedIds?.Length ?? 0) > 10000)
+                return Results.BadRequest(new { error = "Invalid achievement synchronization." });
+            if ((enforceDeviceAccess || request.ProfileId == "admin") && !await calendar.IsDeviceAuthorizedForProfileAsync(request.DeviceId, request.ProfileId, ct))
+                return Results.Unauthorized();
+            return Results.Ok(new AchievementSyncResponse(true, await achievements.SynchronizeAsync(request.ProfileId, request.Generation, request.UnlockedIds ?? [], ct)));
         });
 
         admin.MapPut("/calendar", async (AdminCalendarUpdateRequest request, CalendarRepository calendar, CancellationToken ct) =>

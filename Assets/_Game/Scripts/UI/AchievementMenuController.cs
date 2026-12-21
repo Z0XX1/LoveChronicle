@@ -13,7 +13,6 @@ namespace LoveChronicle.UI
         [SerializeField] private Sprite plaqueSprite;
         [SerializeField] private Sprite closeSprite;
         [SerializeField] private Sprite closePressedSprite;
-        [SerializeField] private Sprite notificationIcon;
         [SerializeField] private Texture2D titleAlphabet;
         [SerializeField] private TMP_FontAsset font;
         [SerializeField] private float fadeSeconds = 0.3f;
@@ -38,17 +37,7 @@ namespace LoveChronicle.UI
 
         private void Start()
         {
-            var root = new GameObject("AchievementNotifications", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler));
-            root.layer = gameObject.layer;
-            var canvas = root.GetComponent<Canvas>();
-            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-            canvas.sortingOrder = 1000;
-            var scaler = root.GetComponent<CanvasScaler>();
-            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            scaler.referenceResolution = new Vector2(1080, 2340);
-            scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
-            _notification = root.AddComponent<AchievementNotification>();
-            _notification.Configure(plaqueSprite, notificationIcon, font);
+            _notification = AchievementNotification.Create(plaqueSprite, font, new Vector2(1080, 2340));
         }
 
         private void OnDisable()
@@ -173,7 +162,8 @@ namespace LoveChronicle.UI
             var layout = _content.gameObject.AddComponent<VerticalLayoutGroup>();
             layout.spacing = 12;
             layout.childControlWidth = layout.childControlHeight = true;
-            layout.childForceExpandWidth = true;
+            layout.childAlignment = TextAnchor.UpperCenter;
+            layout.childForceExpandWidth = false;
             layout.childForceExpandHeight = false;
             _content.gameObject.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
             _scroll.viewport = viewport;
@@ -194,7 +184,7 @@ namespace LoveChronicle.UI
             var count = 0;
             foreach (var achievement in AchievementProgress.All)
                 if (AchievementProgress.IsUnlocked(achievement)) count++;
-            AddHeading($"ВЫПОЛНЕНО {count}/{AchievementProgress.All.Count}");
+            AddHeading($"ОТКРЫТЫЕ {count}/{AchievementProgress.All.Count}");
             foreach (var achievement in AchievementProgress.All)
                 if (AchievementProgress.IsUnlocked(achievement)) AddPlaque(achievement, true);
             AddHeading("ЗАКРЫТЫЕ");
@@ -209,34 +199,56 @@ namespace LoveChronicle.UI
             AdminUi.Height(row, 64);
             var layout = row.gameObject.AddComponent<HorizontalLayoutGroup>();
             layout.childAlignment = TextAnchor.MiddleLeft;
+            layout.padding.left = 14;
             layout.spacing = 18;
             layout.childControlHeight = layout.childControlWidth = true;
             layout.childForceExpandHeight = layout.childForceExpandWidth = false;
             var labelRect = AdminUi.Rect(row, "Label");
             var label = labelRect.gameObject.AddComponent<DiaryTitleGraphic>();
-            label.Configure(titleAlphabet, 7f, HeadingInk);
+            label.Configure(titleAlphabet, 7f, HeadingInk, centerVisibleGlyphs: true);
             label.SetTitle(title);
             AdminUi.Height(labelRect, 56, label.PreferredWidth);
             var line = AdminUi.Rect(row, "Line");
-            AdminUi.Image(line, HeadingInk);
             AdminUi.Height(line, 7);
+            var visibleLine = AdminUi.Rect(line, "VisibleLine");
+            visibleLine.anchorMin = Vector2.zero;
+            visibleLine.anchorMax = new Vector2(0.9f, 1);
+            visibleLine.offsetMin = visibleLine.offsetMax = Vector2.zero;
+            AdminUi.Image(visibleLine, HeadingInk);
         }
 
         private void AddPlaque(AchievementDefinition achievement, bool unlocked)
         {
             var row = AdminUi.Rect(_content, achievement.Id);
-            AdminUi.Height(row, 175);
+            var size = AchievementPlaqueLayout.Size(plaqueSprite);
+            AdminUi.Height(row, size.y, size.x);
             AdminUi.Image(row, unlocked ? Color.white : new Color(0.88f, 0.84f, 0.78f, 1), plaqueSprite);
             var text = AdminUi.Rect(row, "Description").gameObject.AddComponent<TextMeshProUGUI>();
-            AdminUi.Stretch(text.rectTransform, 28);
-            text.font = font;
-            text.text = achievement.Text;
+            AchievementPlaqueLayout.ConfigureText(text, font);
+            text.text = unlocked ? achievement.Text : "???";
             text.color = unlocked ? EntryInk : new Color32(153, 123, 99, 255);
-            text.fontSize = 43;
+        }
+    }
+
+    internal static class AchievementPlaqueLayout
+    {
+        private const float PixelScale = 6.4f;
+
+        public static Vector2 Size(Sprite sprite) => sprite.rect.size * PixelScale;
+
+        public static void ConfigureText(TMP_Text text, TMP_FontAsset font)
+        {
+            AdminUi.Stretch(text.rectTransform);
+            // Keep the text inside the light interior, including the inset corners and bottom shadow.
+            text.rectTransform.offsetMin = new Vector2(8, 7) * PixelScale;
+            text.rectTransform.offsetMax = -new Vector2(8, 5) * PixelScale;
+            text.font = font;
+            text.fontSize = 40;
             text.enableAutoSizing = true;
-            text.fontSizeMin = 30;
-            text.fontSizeMax = 43;
+            text.fontSizeMin = 26;
+            text.fontSizeMax = 40;
             text.alignment = TextAlignmentOptions.Center;
+            text.overflowMode = TextOverflowModes.Ellipsis;
             text.raycastTarget = false;
         }
     }

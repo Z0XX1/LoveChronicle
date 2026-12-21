@@ -379,6 +379,8 @@ MonoBehaviour:
   dialogueView: {fileID: 148624895}
   knockPauseSeconds: 0.35
   reactionPauseSeconds: 2
+  achievementPlaque: {fileID: 167310903627968709, guid: 4d7f631e045285b489daef7028554c36, type: 3}
+  achievementFont: {fileID: 11400000, guid: 82a4c9137390b2345944117b0d100634, type: 2}
 --- !u!114 &148624895
 MonoBehaviour:
   m_ObjectHideFlags: 0

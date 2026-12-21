@@ -141,6 +141,7 @@ namespace LoveChronicle.Weather
         public WeatherTimeOfDay TimeOfDayMode => _timeOfDayMode;
         public WeatherSeasonMode SeasonMode => _seasonOverride ?? seasonMode;
         public WeatherSeason CurrentSeason => _season;
+        public WeatherLook CurrentLook => _currentLook;
         public bool IsWeatherForced => Remote.weather >= 0;
         public bool IsTimeForced => Remote.timeOfDay >= 0;
         public bool IsSeasonForced => Remote.season >= 0;
@@ -235,6 +236,7 @@ namespace LoveChronicle.Weather
             {
                 _nextRemoteSyncAt = Time.unscaledTime + 15f;
                 StartCoroutine(RemoteGameProgress.Sync(CurrentEnvironment));
+                StartCoroutine(AchievementProgress.Synchronize());
             }
             if (Time.unscaledTime >= _nextSeasonCheck)
             {
@@ -293,6 +295,7 @@ namespace LoveChronicle.Weather
         {
             RemoteGameProgress.Changed -= ApplyRemoteEnvironment;
             RemoteGameProgress.CancelSync();
+            AchievementProgress.CancelSync();
             _snowShake.Stop();
             var request = _activeRequest;
             _activeRequest = null;

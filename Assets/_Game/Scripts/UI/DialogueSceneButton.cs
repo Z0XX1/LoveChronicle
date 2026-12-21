@@ -83,6 +83,11 @@ namespace LoveChronicle.UI
 
         private void OpenDialogue()
         {
+            if (AchievementProgress.CanReplayWelcome)
+            {
+                SceneTransition.Load("Dialogue", ScreenOrientation.LandscapeLeft, fadeSeconds, rotationIcon, rotationMessage);
+                return;
+            }
             var progress = DialogueProgress.Load();
             if (progress != null && progress.IsCoolingDown)
             {

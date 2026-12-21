@@ -98,5 +98,7 @@ namespace LoveChronicle.UI
         public AuthoredRun[] runs;
         public WelcomeDialogueProgress welcomeDialogue;
         public int remainingDays;
+        public AchievementSnapshot playerAchievements;
+        public AchievementSnapshot adminAchievements;
     }
 }

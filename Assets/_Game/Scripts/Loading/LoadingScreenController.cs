@@ -177,6 +177,7 @@ namespace LoveChronicle.Loading
 
         private void OnDestroy()
         {
+            AchievementProgress.CancelSync();
             GameAudioSettings.Changed -= OnAudioSettingsChanged;
             if (loadBarButton != null)
             {
@@ -228,6 +229,7 @@ namespace LoveChronicle.Loading
                 if (enforceDeviceAuthorization && !_deviceAuthorized) yield return WaitForAuthorization();
             }
 
+            if (_serverReachable) yield return AchievementProgress.Synchronize();
             yield return ActivateMainScene();
         }
 

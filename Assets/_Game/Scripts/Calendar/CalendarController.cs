@@ -5,6 +5,7 @@ using System.Globalization;
 using System.Linq;
 using LoveChronicle.Identity;
 using LoveChronicle.UI;
+using LoveChronicle.Weather;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -50,6 +51,7 @@ namespace LoveChronicle.Calendar
         private string _lastSyncError;
         private Coroutine _numberAnimation;
         private Coroutine _slotAnimation;
+        private RectTransform _celebrationLayer;
         private bool _slotRolling;
         private bool _slotStopping;
         private char[] _slotDigits = Array.Empty<char>();
@@ -118,9 +120,9 @@ namespace LoveChronicle.Calendar
             _state.deviceId = DeviceIdentity.DeviceId;
             _store.Save(_state);
             if (!string.IsNullOrEmpty(_state.lastMarkedLocalDate))
-                AchievementProgress.Unlock(AchievementProgress.FirstCheckIn, _state.profileId);
+                AchievementProgress.RestoreFromHistory(AchievementProgress.FirstCheckIn, _state.profileId);
             if (DialogueProgress.Load(_state.profileId) != null)
-                AchievementProgress.Unlock(AchievementProgress.WelcomeDialogue, _state.profileId);
+                AchievementProgress.RestoreFromHistory(AchievementProgress.WelcomeDialogue, _state.profileId);
 #if UNITY_ANDROID && !UNITY_EDITOR && DEVELOPMENT_BUILD
             if (!string.IsNullOrWhiteSpace(androidDevelopmentApiBaseUrl)) apiBaseUrl = androidDevelopmentApiBaseUrl;
 #endif
@@ -258,6 +260,7 @@ namespace LoveChronicle.Calendar
 
         private void OnDestroy()
         {
+            if (_celebrationLayer != null) Destroy(_celebrationLayer.gameObject);
             _mainSlotMesh?.Dispose();
             _shadowSlotMesh?.Dispose();
             if (checkInButton != null)
@@ -275,6 +278,8 @@ namespace LoveChronicle.Calendar
 
             var today = TodayString();
             RevealedProfiles.Add(_state.profileId);
+            if (!string.IsNullOrEmpty(_state.lastMarkedLocalDate))
+                AchievementProgress.Unlock(AchievementProgress.FirstCheckIn, _state.profileId);
             if (_state.remainingDays <= 0)
             {
                 Render();
@@ -442,7 +447,7 @@ namespace LoveChronicle.Calendar
             _state.lastSuccessfulSyncUtc = DateTime.UtcNow.ToString("O", CultureInfo.InvariantCulture);
             _store.Save(_state);
             if (!string.IsNullOrEmpty(_state.lastMarkedLocalDate))
-                AchievementProgress.Unlock(AchievementProgress.FirstCheckIn, _state.profileId);
+                AchievementProgress.RestoreFromHistory(AchievementProgress.FirstCheckIn, _state.profileId);
             SecretsChanged?.Invoke();
         }
 
@@ -857,8 +862,13 @@ namespace LoveChronicle.Calendar
                 yield break;
             }
 
-            remainingDaysText.ForceMeshUpdate();
-            var particles = CreateNumberParticles();
+            var weather = GetComponentInParent<WeatherController>();
+            var page = weather != null ? weather.transform : remainingDaysText.canvas.rootCanvas.transform;
+            _celebrationLayer = AdminUi.Rect(page, "CalendarConfetti");
+            AdminUi.Stretch(_celebrationLayer);
+            _celebrationLayer.gameObject.AddComponent<Canvas>();
+            _celebrationLayer.gameObject.AddComponent<RectMask2D>();
+            var particles = CreateNumberParticles(_celebrationLayer, weather != null ? weather.CurrentLook : default);
             var elapsed = 0f;
             try
             {
@@ -876,30 +886,26 @@ namespace LoveChronicle.Calendar
             }
             finally
             {
-                DestroyNumberParticles(particles);
+                if (_celebrationLayer != null) Destroy(_celebrationLayer.gameObject);
+                _celebrationLayer = null;
             }
         }
 
-        private NumberParticle[] CreateNumberParticles()
+        private NumberParticle[] CreateNumberParticles(RectTransform parent, WeatherLook weather)
         {
             var particles = new NumberParticle[slotParticleCount];
-            var numberRect = remainingDaysText.rectTransform;
-            var parent = (RectTransform)numberRect.parent.parent;
-            var bounds = remainingDaysText.textBounds;
-            var left = parent.InverseTransformPoint(numberRect.TransformPoint(new Vector3(bounds.min.x, bounds.min.y)));
-            var right = parent.InverseTransformPoint(numberRect.TransformPoint(new Vector3(bounds.max.x, bounds.min.y)));
-            var top = parent.InverseTransformPoint(numberRect.TransformPoint(new Vector3(bounds.max.x, bounds.max.y)));
-            var center = new Vector2((left.x + right.x) * 0.5f, (right.y + top.y) * 0.5f);
-            var halfWidth = Mathf.Max(55f, (right.x - left.x) * 0.5f);
-            var halfHeight = Mathf.Max(40f, (top.y - right.y) * 0.5f);
+            var width = parent.rect.width;
+            var height = parent.rect.height;
+            var darkness = Mathf.Max(weather.Lighting.y, weather.Lighting.z * 0.8f, weather.Conditions.x * 0.45f);
+            var paleBackground = Mathf.Max(weather.Conditions.y, weather.Conditions.z) * (1f - weather.Lighting.y);
 
             for (var index = 0; index < particles.Length; index++)
             {
                 var side = index % 2 == 0 ? -1f : 1f;
-                var spread = UnityEngine.Random.Range(0.15f, 1f);
-                var start = center + new Vector2(side * halfWidth * spread, halfHeight * 0.55f);
-                var verticalSpeed = UnityEngine.Random.Range(1250f, 1900f);
-                var horizontalSpeed = side * verticalSpeed * Mathf.Lerp(0.3f, 0.8f, spread);
+                var start = new Vector2(side * (width * 0.5f + 12f),
+                    parent.rect.yMin + height * UnityEngine.Random.Range(0.23f, 0.3f));
+                var verticalSpeed = height * UnityEngine.Random.Range(0.9f, 1.45f);
+                var horizontalSpeed = -side * width * UnityEngine.Random.Range(1.15f, 1.85f);
                 var velocity = new Vector2(horizontalSpeed, verticalSpeed);
                 var delay = UnityEngine.Random.Range(0f, 0.055f);
                 var lifetime = (slotCelebrationSeconds - delay) * UnityEngine.Random.Range(0.75f, 1f);
@@ -907,13 +913,17 @@ namespace LoveChronicle.Calendar
                 Color color = (index % 5) switch
                 {
                     0 => slotParticleColor,
-                    1 => new Color32(227, 137, 71, 255),
-                    2 => new Color32(123, 174, 94, 255),
-                    3 => new Color32(220, 111, 130, 255),
-                    _ => new Color32(111, 174, 195, 255)
+                    1 => new Color32(255, 130, 42, 255),
+                    2 => new Color32(65, 220, 102, 255),
+                    3 => new Color32(255, 65, 133, 255),
+                    _ => new Color32(44, 180, 250, 255)
                 };
+                Color.RGBToHSV(color, out var hue, out var saturation, out var value);
+                color = Color.HSVToRGB(hue, Mathf.Lerp(saturation, 0.94f, paleBackground * 0.55f),
+                    Mathf.Lerp(Mathf.Max(value, 0.9f), 1f, 0.55f + darkness * 0.45f));
+                color = Color.Lerp(color, new Color(1f, 0.98f, 0.89f), darkness * 0.18f);
                 var particleObject = new GameObject("CalendarConfetti", typeof(RectTransform), typeof(CanvasGroup), typeof(Image));
-                particleObject.layer = gameObject.layer;
+                particleObject.layer = parent.gameObject.layer;
                 particleObject.transform.SetParent(parent, false);
                 particleObject.transform.SetAsLastSibling();
 
@@ -930,14 +940,13 @@ namespace LoveChronicle.Calendar
                 var image = particleObject.GetComponent<Image>();
                 image.color = color;
                 image.raycastTarget = false;
-                image.maskable = false;
                 particles[index] = new NumberParticle(
                     rect,
                     group,
                     start,
                     velocity,
-                    UnityEngine.Random.Range(2.0f, 3.15f),
-                    UnityEngine.Random.Range(410f, 720f),
+                    UnityEngine.Random.Range(1.7f, 2.5f),
+                    height * UnityEngine.Random.Range(0.20f, 0.34f),
                     delay,
                     lifetime,
                     UnityEngine.Random.Range(0.58f, 0.73f),
@@ -967,17 +976,6 @@ namespace LoveChronicle.Calendar
                 particle.Rect.localScale = new Vector3(appearance * flutter, appearance, 1f);
                 particle.Rect.localRotation = Quaternion.Euler(0f, 0f, particle.StartAngle + particle.TurnAngle * localProgress);
                 particle.Group.alpha = appearance * disappearance;
-            }
-        }
-
-        private static void DestroyNumberParticles(NumberParticle[] particles)
-        {
-            foreach (var particle in particles)
-            {
-                if (particle?.Rect != null)
-                {
-                    Destroy(particle.Rect.gameObject);
-                }
             }
         }
 

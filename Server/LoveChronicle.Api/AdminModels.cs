@@ -16,4 +16,5 @@ public sealed record GameSyncRequest(string ProfileId, string DeviceId, Environm
 public sealed record GameSyncResponse(bool Success, EnvironmentOverride Environment, AuthoredDialogue[] Dialogues, DialogueRun[] Runs);
 
 public sealed record AdminDashboard(bool Success, EnvironmentStatus Environment, DiarySyncResponse? Diary,
-    AuthoredDialogue[] Dialogues, DialogueRun[] Runs, WelcomeDialogueProgress? WelcomeDialogue, int RemainingDays);
+    AuthoredDialogue[] Dialogues, DialogueRun[] Runs, WelcomeDialogueProgress? WelcomeDialogue, int RemainingDays,
+    AchievementSnapshot PlayerAchievements, AchievementSnapshot AdminAchievements);
