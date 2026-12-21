@@ -17,6 +17,7 @@ namespace LoveChronicle.UI
         [SerializeField] private Sprite[] emotionSprites;
         [SerializeField] private Rect doorHitbox = new Rect(0.397f, 0.055f, 0.135f, 0.765f);
         [SerializeField] private TMP_FontAsset dialogueFont;
+        [SerializeField, Min(0f)] private float publishedPigFrameOverlapPixels = 0.5f;
 
         [Header("Animation")]
         [SerializeField, Min(1f)] private float charactersPerSecond = 44f;
@@ -52,6 +53,9 @@ namespace LoveChronicle.UI
         private int _knocks;
         private bool _advanceRequested;
         private int _selectedAnswer;
+        private bool _alignPigToFrame;
+        private Vector2 _lastPigParentSize;
+        private int _currentEmotion;
 
         public int SelectedAnswer => _selectedAnswer;
 
@@ -75,7 +79,7 @@ namespace LoveChronicle.UI
             _pigGroup = pig.gameObject.AddComponent<CanvasGroup>();
             _pigGroup.blocksRaycasts = false;
             _message = CreateLabel(dialogueWindow, "DialogueText", new Vector2(0.08f, 0.13f),
-                new Vector2(0.92f, 0.76f), 62f, 42f, new Color32(251, 230, 209, 255), TextAlignmentOptions.TopLeft);
+                new Vector2(0.92f, 0.76f), 62f, 24f, new Color32(251, 230, 209, 255), TextAlignmentOptions.TopLeft);
             _advance = MakeButton(dialogueWindow, () => _advanceRequested = true);
             _advance.interactable = false;
 
@@ -87,7 +91,7 @@ namespace LoveChronicle.UI
                 var image = answerOptions[index];
                 _answerGroups[index] = image.gameObject.AddComponent<CanvasGroup>();
                 _answerLabels[index] = CreateLabel(image, "AnswerText", new Vector2(0.17f, 0.16f),
-                    new Vector2(0.94f, 0.84f), 43f, 27f, new Color32(111, 72, 71, 255), TextAlignmentOptions.Center);
+                    new Vector2(0.94f, 0.84f), 43f, 18f, new Color32(111, 72, 71, 255), TextAlignmentOptions.Center);
                 _answers[index] = MakeButton(image, null);
                 image.gameObject.SetActive(false);
             }
@@ -264,6 +268,11 @@ namespace LoveChronicle.UI
             _pigGroup.alpha = 1f;
         }
 
+        public void AlignPublishedPigToFrame()
+        {
+            _alignPigToFrame = true;
+        }
+
         public void SetEmotion(int emotion)
         {
             // Emotion numbers follow the artwork from left to right (starting at one).
@@ -275,14 +284,53 @@ namespace LoveChronicle.UI
 
             // Keep the pig's body the same height even when an emotion extends sideways.
             var rect = pig.rectTransform;
+            _currentEmotion = emotion;
             rect.sizeDelta = _pigSizeDelta;
             var originalAspect = _originalPigSprite.rect.width / _originalPigSprite.rect.height;
             var displayHeight = Mathf.Min(rect.rect.height, rect.rect.width / originalAspect);
+            if (_alignPigToFrame)
+            {
+                // Calculate the same placement for all emotions and on all landscape aspect ratios.
+                var parent = (RectTransform)rect.parent;
+                var baseCenterX = parent.rect.xMin + parent.rect.width * (rect.anchorMin.x + rect.anchorMax.x) * 0.5f + _pigPosition.x;
+                pig.sprite = sprite;
+                PlacePigOnFrame(pig, dialogueWindow, parent, baseCenterX, displayHeight, emotion, publishedPigFrameOverlapPixels);
+                _lastPigParentSize = parent.rect.size;
+                return;
+            }
             rect.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, displayHeight * sprite.rect.width / sprite.rect.height);
             // The waving pose extends to the left of the body. Compensate for its asymmetric sprite bounds.
             var centerOffsetPixels = emotion == 12 ? 6f : emotion == 11 ? -0.5f : 0f;
             rect.anchoredPosition = _pigPosition - Vector2.right * (centerOffsetPixels * displayHeight / sprite.rect.height);
             pig.sprite = sprite;
+        }
+
+        private void LateUpdate()
+        {
+            if (_alignPigToFrame && _currentEmotion > 0 && pig.gameObject.activeSelf &&
+                ((RectTransform)pig.rectTransform.parent).rect.size != _lastPigParentSize)
+                SetEmotion(_currentEmotion);
+        }
+
+        internal static void PlacePigOnFrame(Image pigImage, Image frame, RectTransform parent, float centerX,
+            float height, int emotion, float overlapPixels = 0.5f)
+        {
+            var sprite = pigImage.sprite;
+            if (sprite == null || frame.sprite == null || height <= 0f) return;
+            var frameRect = frame.rectTransform;
+            var frameBounds = frameRect.rect;
+            var frameHeight = Mathf.Min(frameBounds.height, frameBounds.width * frame.sprite.rect.height / frame.sprite.rect.width);
+            var frameCenter = parent.InverseTransformPoint(frameRect.TransformPoint(frameBounds.center));
+            // The top horizontal rail begins four artwork pixels below the awning.
+            var frameTop = frameCenter.y + frameHeight * 0.5f - 4f * frameHeight / frame.sprite.rect.height;
+            var pixelSize = height / sprite.rect.height;
+            var centerOffset = emotion == 12 ? 6f : emotion == 11 ? -0.5f : 0f;
+            var rect = pigImage.rectTransform;
+            rect.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, sprite.rect.width * pixelSize);
+            rect.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, height);
+            var center = new Vector3(centerX - centerOffset * pixelSize,
+                frameTop + height * 0.5f - pixelSize * overlapPixels, 0f);
+            rect.position = parent.TransformPoint(center);
         }
 
         public IEnumerator Say(string line, bool waitForAdvance = true)

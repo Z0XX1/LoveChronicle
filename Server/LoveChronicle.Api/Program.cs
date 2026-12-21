@@ -23,10 +23,12 @@ var enforceDeviceAccess = bool.TryParse(
 
 builder.Services.AddSingleton(_ => NpgsqlDataSource.Create(connectionString));
 builder.Services.AddSingleton<CalendarRepository>();
+builder.Services.AddSingleton<AdminRepository>();
 
 var app = builder.Build();
 var repository = app.Services.GetRequiredService<CalendarRepository>();
 await repository.InitializeAsync();
+await app.Services.GetRequiredService<AdminRepository>().InitializeAsync();
 
 if (adminKey == "change-me-before-hosting")
 {
@@ -183,11 +185,15 @@ app.MapPost("/api/v1/diary/sync", async (
             return Results.BadRequest(new { success = false, error = "Invalid diary entry." });
         }
 
-        validated.Add(new ValidatedDiaryEntry(localDate, entry.Text, entry.EditId, editedAtUtc));
+        validated.Add(new ValidatedDiaryEntry(localDate, entry.Text, entry.EditId, editedAtUtc, entry.BaseEditId));
     }
 
     ValidatedDiaryName? name = null;
-    if (request.Name is not null)
+    // Unity serializes an unassigned nested DTO as an empty object in some builds.
+    // Such an object represents an unchanged name, so entries can still be synchronized.
+    if (request.Name is not null && !(string.IsNullOrEmpty(request.Name.Text) &&
+        string.IsNullOrEmpty(request.Name.EditId) && string.IsNullOrEmpty(request.Name.EditedAtUtc) &&
+        string.IsNullOrEmpty(request.Name.BaseEditId)))
     {
         var text = request.Name.Text;
         if (string.IsNullOrWhiteSpace(text) || text.Length > 12 || text != text.Trim() ||
@@ -198,7 +204,7 @@ app.MapPost("/api/v1/diary/sync", async (
             return Results.BadRequest(new { success = false, error = "Invalid diary name." });
         }
 
-        name = new ValidatedDiaryName(text, request.Name.EditId, nameEditedAt);
+        name = new ValidatedDiaryName(text, request.Name.EditId, nameEditedAt, request.Name.BaseEditId);
     }
 
     return Results.Ok(await repo.SynchronizeDiaryAsync(request.ProfileId, startDate, validated, name, cancellationToken));
@@ -301,6 +307,7 @@ app.MapPut("/api/v1/admin/devices/{deviceId}", async (
         device.EffectiveProfileId));
 });
 
+app.MapManagement(adminKey, enforceDeviceAccess);
 app.Run();
 
 static (string? Error, IReadOnlyList<ValidatedCheckIn> CheckIns) ValidateSyncRequest(CalendarSyncRequest request)

@@ -175,6 +175,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::LoveChronicle.Loading.LoadingScreenController
   mainSceneName: Main
   apiBaseUrl: http://127.0.0.1:5078
+  androidDevelopmentApiBaseUrl: http://192.168.1.167:5078
   requestTimeoutSeconds: 4
   enforceDeviceAuthorization: 0
   previewRegularLaunchInEditor: 0

@@ -88,6 +88,7 @@ namespace LoveChronicle.UI
             if (ReplayWelcomeInEditor)
             {
                 _previewProgress = progress;
+                AchievementProgress.Unlock(AchievementProgress.WelcomeDialogue);
                 return;
             }
 
@@ -96,19 +97,21 @@ namespace LoveChronicle.UI
 
         public static void ApplyServerProgress(WelcomeDialogueProgress progress, string profileId = null)
         {
-            if (ReplayWelcomeInEditor || progress == null || !progress.TryGetCompletionTime(out var completedAt))
+            if (progress == null || !progress.TryGetCompletionTime(out var completedAt))
             {
                 return;
             }
+
+            if (ReplayWelcomeInEditor) return;
 
             var local = Load(profileId);
             if (local != null && local.TryGetCompletionTime(out var localCompletedAt) &&
                 (localCompletedAt < completedAt || localCompletedAt == completedAt &&
                     string.CompareOrdinal(local.outcome, progress.outcome) <= 0))
             {
+                AchievementProgress.Unlock(AchievementProgress.WelcomeDialogue, profileId);
                 return;
             }
-
             var key = Key(profileId);
             var json = JsonUtility.ToJson(progress);
             if (PlayerPrefs.GetString(key, string.Empty) != json)
@@ -116,6 +119,7 @@ namespace LoveChronicle.UI
                 PlayerPrefs.SetString(key, json);
                 PlayerPrefs.Save();
             }
+            AchievementProgress.Unlock(AchievementProgress.WelcomeDialogue, profileId);
         }
 
         private static string Key(string profileId)

@@ -11,6 +11,7 @@ namespace LoveChronicle.UI
         private const float WarningFadeSeconds = 1f;
         private const float WarningHoldSeconds = 1.5f;
         private const float BlackScreenHoldSeconds = 0.75f;
+        private const float PostRotationHoldSeconds = 1f;
         private const float WarningPixelScale = 10f;
         private const float WarningSpriteGap = 6f;
 
@@ -49,7 +50,23 @@ namespace LoveChronicle.UI
             }
 
             var transition = CreateTransition();
-            transition.StartCoroutine(transition.RunDialogueCooldown(outcome, Mathf.Max(0f, fadeSeconds)));
+            var messages = outcome == WelcomeDialogueProgress.Offended
+                ? new[] { "Свинка обиделась на тебя...", "Возвращайся позже" }
+                : new[] { "Ты чо, ваще глупыш?", "Свинка ж сказала тебе зайти только через минуток 5", "Ну ка возвращайся обратно, хехе" };
+            transition.StartCoroutine(transition.RunDialogueNotice(messages, Mathf.Max(0f, fadeSeconds)));
+        }
+
+        public static void ShowNoDialogue(float fadeSeconds)
+        {
+            if (IsRunning) return;
+            var messages = new[]
+            {
+                "Свинка ещё спит, приходи позже",
+                "Свинка думает, как бы начать диалог?",
+                "Свинка занята, она принимает солнечные ванны"
+            };
+            var transition = CreateTransition();
+            transition.StartCoroutine(transition.RunDialogueNotice(new[] { messages[Random.Range(0, messages.Length)] }, Mathf.Max(0f, fadeSeconds)));
         }
 
         private static SceneTransition CreateTransition()
@@ -82,7 +99,7 @@ namespace LoveChronicle.UI
             return _active;
         }
 
-        private IEnumerator RunDialogueCooldown(string outcome, float fadeSeconds)
+        private IEnumerator RunDialogueNotice(string[] messages, float fadeSeconds)
         {
             yield return FadeTo(_curtain, 1f, fadeSeconds);
 
@@ -103,10 +120,6 @@ namespace LoveChronicle.UI
             text.fontSizeMax = 52f;
             text.raycastTarget = false;
             text.richText = false;
-
-            var messages = outcome == WelcomeDialogueProgress.Offended
-                ? new[] { "Свинка обиделась на тебя...", "Возвращайся позже" }
-                : new[] { "Ты чо, ваще глупыш?", "Свинка ж сказала тебе зайти только через минуток 5", "Ну ка возвращайся обратно, хехе" };
 
             foreach (var message in messages)
             {
@@ -134,11 +147,13 @@ namespace LoveChronicle.UI
         private IEnumerator Run(string sceneName, ScreenOrientation orientation, float fadeSeconds,
             Sprite rotationIcon, Sprite rotationMessage)
         {
+            var landscape = orientation == ScreenOrientation.LandscapeLeft || orientation == ScreenOrientation.LandscapeRight;
+            var changesOrientation = (Screen.width > Screen.height) != landscape || (rotationIcon != null && rotationMessage != null);
             yield return FadeTo(_curtain, 1f, fadeSeconds);
             Canvas.ForceUpdateCanvases();
             yield return null;
 
-            var warning = GameInterfaceSettings.RotationHintEnabled
+            var warning = GameInterfaceSettings.RotationHintEnabled && rotationIcon != null && rotationMessage != null
                 ? CreateRotationWarning(rotationIcon, rotationMessage)
                 : null;
             var sceneLoad = SceneManager.LoadSceneAsync(sceneName, LoadSceneMode.Single);
@@ -177,6 +192,7 @@ namespace LoveChronicle.UI
             // Keep the curtain opaque until the new scene and its canvas have been rendered.
             Canvas.ForceUpdateCanvases();
             yield return null;
+            if (changesOrientation) yield return new WaitForSecondsRealtime(PostRotationHoldSeconds);
             yield return FadeTo(_curtain, 0f, fadeSeconds);
             Destroy(gameObject);
         }

@@ -3,6 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using LoveChronicle.Audio;
 using LoveChronicle.Identity;
+using LoveChronicle.UI;
 using TMPro;
 using UnityEngine;
 using UnityEngine.Networking;
@@ -21,6 +22,8 @@ namespace LoveChronicle.Loading
         [Header("Scenes and server")]
         [SerializeField] private string mainSceneName = "Main";
         [SerializeField] private string apiBaseUrl = "http://127.0.0.1:5078";
+        [SerializeField, Tooltip("Optional API URL for Android development builds on the local network.")]
+        private string androidDevelopmentApiBaseUrl;
         [SerializeField] private int requestTimeoutSeconds = 4;
         [SerializeField] private bool enforceDeviceAuthorization;
         [SerializeField] private bool previewRegularLaunchInEditor;
@@ -122,6 +125,10 @@ namespace LoveChronicle.Loading
         {
             DontDestroyOnLoad(gameObject);
             DeviceIdentity.Initialize();
+#if UNITY_ANDROID && !UNITY_EDITOR && DEVELOPMENT_BUILD
+            if (!string.IsNullOrWhiteSpace(androidDevelopmentApiBaseUrl)) apiBaseUrl = androidDevelopmentApiBaseUrl;
+#endif
+            GameServer.Configure(apiBaseUrl, requestTimeoutSeconds);
 
             requiredLoadBarTaps = Mathf.Max(1, requiredLoadBarTaps);
             firstLaunchLoopFrameSeconds = Mathf.Max(0.03f, firstLaunchLoopFrameSeconds);
@@ -215,10 +222,19 @@ namespace LoveChronicle.Loading
             }
             else
             {
+                var identityCheck = StartCoroutine(RefreshDeviceAccess());
                 yield return RunRegularLoadingSequence(remainingMessages);
+                yield return identityCheck;
+                if (enforceDeviceAuthorization && !_deviceAuthorized) yield return WaitForAuthorization();
             }
 
             yield return ActivateMainScene();
+        }
+
+        private IEnumerator RefreshDeviceAccess()
+        {
+            yield return CheckServerConnection();
+            yield return CheckDeviceIdentity();
         }
 
         private IEnumerator RunFirstLaunchSequence()

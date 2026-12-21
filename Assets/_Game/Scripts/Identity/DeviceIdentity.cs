@@ -13,11 +13,27 @@ namespace LoveChronicle.Identity
 
         private static bool _isInitialized;
 
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetSession() => _isInitialized = false;
+
         public static string DeviceId { get; private set; }
 
         public static string ProfileId { get; private set; }
 
         public static bool IsServerAuthorized { get; private set; }
+
+        public static bool CanOpenAdmin
+        {
+            get
+            {
+                Initialize();
+#if UNITY_EDITOR
+                return ProfileId == "admin";
+#else
+                return IsServerAuthorized && ProfileId == "admin";
+#endif
+            }
+        }
 
         public static void Initialize()
         {

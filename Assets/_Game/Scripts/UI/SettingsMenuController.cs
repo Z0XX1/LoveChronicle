@@ -3,6 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using LoveChronicle.Audio;
 using LoveChronicle.Diary;
+using LoveChronicle.Identity;
 using LoveChronicle.Weather;
 using TMPro;
 using UnityEngine;
@@ -74,6 +75,7 @@ namespace LoveChronicle.UI
         private TMP_Dropdown _weatherDropdown;
         private TMP_Dropdown _timeDropdown;
         private TMP_Dropdown _seasonDropdown;
+        private RectTransform _adminButton;
 
         private void Awake()
         {
@@ -84,12 +86,14 @@ namespace LoveChronicle.UI
         {
             _openButton.onClick.AddListener(Open);
             GameAudioSettings.Changed += OnAudioSettingsChanged;
+            RemoteGameProgress.Changed += RefreshEnvironment;
         }
 
         private void OnDisable()
         {
             _openButton.onClick.RemoveListener(Open);
             GameAudioSettings.Changed -= OnAudioSettingsChanged;
+            RemoteGameProgress.Changed -= RefreshEnvironment;
             _openRequested = false;
             StopFade();
             HideOverlay();
@@ -119,6 +123,7 @@ namespace LoveChronicle.UI
                 UpdatePanelPlacement();
                 RefreshToggles();
                 RefreshEnvironment();
+                RefreshAdminAccess();
                 BeginFade(1f);
             }
         }
@@ -330,6 +335,39 @@ namespace LoveChronicle.UI
                 GameInterfaceSettings.RotationHintEnabled = !GameInterfaceSettings.RotationHintEnabled;
                 RefreshRotationHint();
             }, out _rotationHintToggle, out _rotationHintToggleLabel);
+
+            RefreshAdminAccess();
+        }
+
+        private void RefreshAdminAccess()
+        {
+            if (_panel == null) return;
+            if (!DeviceIdentity.CanOpenAdmin)
+            {
+                if (_adminButton != null) _adminButton.gameObject.SetActive(false);
+                return;
+            }
+            const float buttonHeight = 48f;
+            var lowest = 0.09f * _panel.rect.height;
+            for (var i = 0; i < _panel.childCount; i++)
+            {
+                if (_panel.GetChild(i) is RectTransform row && row != _adminButton && row.anchorMin.y == row.anchorMax.y && row.anchorMin.y > 0f)
+                    lowest = Mathf.Min(lowest, row.anchorMin.y * _panel.rect.height + row.anchoredPosition.y - row.rect.height * row.pivot.y);
+            }
+            var y = (lowest - buttonHeight * 0.5f - 6f) / _panel.rect.height;
+            if (_adminButton == null)
+            {
+                _adminButton = CreateRect("AdminMenuButton", _panel, new Vector2(0.11f, y), new Vector2(0.89f, y), new Vector2(0f, buttonHeight));
+                CreateButton(CreateImage(_adminButton, Gold), () =>
+                {
+                    if (DeviceIdentity.CanOpenAdmin) SceneTransition.Load("Admin", ScreenOrientation.Portrait, 0.5f, null, null);
+                });
+                CreateText(CreateRect("Label", _adminButton, Vector2.zero, Vector2.one), "Админ-меню", 33f, Ink);
+            }
+            _adminButton.anchorMin = new Vector2(0.11f, y);
+            _adminButton.anchorMax = new Vector2(0.89f, y);
+            _adminButton.SetAsLastSibling();
+            _adminButton.gameObject.SetActive(true);
         }
 
         private void CreateEnvironment(RectTransform panel)
@@ -384,9 +422,16 @@ namespace LoveChronicle.UI
                 return;
             }
 
-            _weatherDropdown.SetValueWithoutNotify(Mathf.Max(0, Array.IndexOf(WeatherOptions, weatherController.ManualWeather)));
-            _timeDropdown.SetValueWithoutNotify(Mathf.Max(0, Array.IndexOf(TimeOptions, weatherController.TimeOfDayMode)));
-            _seasonDropdown.SetValueWithoutNotify(Mathf.Max(0, Array.IndexOf(SeasonOptions, weatherController.SeasonMode)));
+            var remote = RemoteGameProgress.Environment;
+            var weather = weatherController.IsWeatherForced ? remote.weather == 10 ? null : (WeatherKind?)remote.weather : weatherController.ManualWeather;
+            var time = weatherController.IsTimeForced ? (WeatherTimeOfDay)remote.timeOfDay : weatherController.TimeOfDayMode;
+            var season = weatherController.IsSeasonForced ? (WeatherSeasonMode)remote.season : weatherController.SeasonMode;
+            _weatherDropdown.SetValueWithoutNotify(Mathf.Max(0, Array.IndexOf(WeatherOptions, weather)));
+            _timeDropdown.SetValueWithoutNotify(Mathf.Max(0, Array.IndexOf(TimeOptions, time)));
+            _seasonDropdown.SetValueWithoutNotify(Mathf.Max(0, Array.IndexOf(SeasonOptions, season)));
+            _weatherDropdown.interactable = !weatherController.IsWeatherForced;
+            _timeDropdown.interactable = !weatherController.IsTimeForced;
+            _seasonDropdown.interactable = !weatherController.IsSeasonForced;
         }
 
         private TMP_Dropdown CreateDropdown(RectTransform panel, string name, float y, List<string> options, UnityAction<int> changed)

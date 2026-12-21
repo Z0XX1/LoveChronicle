@@ -109,6 +109,7 @@ namespace LoveChronicle.Weather
         private bool _backgroundNight;
         private bool _backgroundsInitialized;
         private float _nextSeasonCheck;
+        private float _nextRemoteSyncAt;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetSession()
@@ -125,7 +126,7 @@ namespace LoveChronicle.Weather
         {
             get
             {
-                var kind = _manualWeather ?? (_observation != null
+                var kind = EffectiveManualWeather ?? (_observation != null
                     ? WeatherConditions.GetKind(_observation) : WeatherKind.Sunny);
                 return kind == WeatherKind.Sunny || kind == WeatherKind.ClearNight
                     ? IsNight ? WeatherKind.ClearNight : WeatherKind.Sunny
@@ -133,11 +134,22 @@ namespace LoveChronicle.Weather
             }
         }
 
-        public bool IsManual => _manualWeather.HasValue;
+        private RemoteEnvironment Remote => RemoteGameProgress.Environment;
+        private WeatherKind? EffectiveManualWeather => Remote.weather == 10 ? null : Remote.weather >= 0 ? (WeatherKind?)Remote.weather : _manualWeather;
+        public bool IsManual => EffectiveManualWeather.HasValue;
         public WeatherKind? ManualWeather => _manualWeather;
         public WeatherTimeOfDay TimeOfDayMode => _timeOfDayMode;
         public WeatherSeasonMode SeasonMode => _seasonOverride ?? seasonMode;
         public WeatherSeason CurrentSeason => _season;
+        public bool IsWeatherForced => Remote.weather >= 0;
+        public bool IsTimeForced => Remote.timeOfDay >= 0;
+        public bool IsSeasonForced => Remote.season >= 0;
+        public EnvironmentReport CurrentEnvironment => new EnvironmentReport
+        {
+            weather = (int)CurrentKind,
+            timeOfDay = IsNight ? (int)WeatherTimeOfDay.Night : (int)WeatherTimeOfDay.Day,
+            season = _season == WeatherSeason.Winter ? (int)WeatherSeasonMode.Winter : (int)WeatherSeasonMode.Summer
+        };
         public bool SnowPhysicsEnabled { get; private set; } = true;
         public RectTransform SnowLayer => _snow != null ? _snow.rectTransform : null;
 
@@ -175,6 +187,7 @@ namespace LoveChronicle.Weather
             LoadEnvironmentPreferences();
             SnowPhysicsEnabled = PlayerPrefs.GetInt(SnowPhysicsKey, 1) != 0;
             LoadCachedWeather();
+            _appliedRemoteEnvironment = Remote;
             _season = GetSeason();
             if (skyBackground != null)
             {
@@ -211,12 +224,18 @@ namespace LoveChronicle.Weather
 
         private void OnEnable()
         {
+            RemoteGameProgress.Changed += ApplyRemoteEnvironment;
             RequestIfDue();
         }
 
         private void Update()
         {
             RequestIfDue();
+            if (Time.unscaledTime >= _nextRemoteSyncAt)
+            {
+                _nextRemoteSyncAt = Time.unscaledTime + 15f;
+                StartCoroutine(RemoteGameProgress.Sync(CurrentEnvironment));
+            }
             if (Time.unscaledTime >= _nextSeasonCheck)
             {
                 _nextSeasonCheck = Time.unscaledTime + 1f;
@@ -250,6 +269,7 @@ namespace LoveChronicle.Weather
             }
             if (!paused)
             {
+                _nextRemoteSyncAt = 0f;
                 RefreshSeason();
                 RequestIfDue();
             }
@@ -263,6 +283,7 @@ namespace LoveChronicle.Weather
             }
             if (focused)
             {
+                _nextRemoteSyncAt = 0f;
                 RefreshSeason();
                 RequestIfDue();
             }
@@ -270,6 +291,8 @@ namespace LoveChronicle.Weather
 
         private void OnDisable()
         {
+            RemoteGameProgress.Changed -= ApplyRemoteEnvironment;
+            RemoteGameProgress.CancelSync();
             _snowShake.Stop();
             var request = _activeRequest;
             _activeRequest = null;
@@ -308,16 +331,19 @@ namespace LoveChronicle.Weather
 
         public void SetWeatherMode(WeatherKind? kind)
         {
+            if (IsWeatherForced) return;
             ApplyEnvironmentPreferences(kind, _timeOfDayMode, _seasonOverride);
         }
 
         public void SetTimeOfDayMode(WeatherTimeOfDay mode)
         {
+            if (IsTimeForced) return;
             ApplyEnvironmentPreferences(_manualWeather, mode, _seasonOverride);
         }
 
         public void SetSeasonMode(WeatherSeasonMode mode)
         {
+            if (IsSeasonForced) return;
             ApplyEnvironmentPreferences(_manualWeather, _timeOfDayMode, mode);
         }
 
@@ -373,7 +399,8 @@ namespace LoveChronicle.Weather
 
         private WeatherSeason GetSeason()
         {
-            return SeasonMode switch
+            var effective = IsSeasonForced ? (WeatherSeasonMode)Remote.season : SeasonMode;
+            return effective switch
             {
                 WeatherSeasonMode.Winter => WeatherSeason.Winter,
                 WeatherSeasonMode.Summer => WeatherSeason.Summer,
@@ -392,7 +419,7 @@ namespace LoveChronicle.Weather
             }
         }
 
-        private bool IsNight => _timeOfDayMode switch
+        private bool IsNight => (IsTimeForced ? (WeatherTimeOfDay)Remote.timeOfDay : _timeOfDayMode) switch
         {
             WeatherTimeOfDay.Day => false,
             WeatherTimeOfDay.Night => true,
@@ -435,7 +462,8 @@ namespace LoveChronicle.Weather
         private WeatherLook GetActiveLook()
         {
             var night = IsNight;
-            var look = _manualWeather.HasValue ? WeatherConditions.GetLook(_manualWeather.Value, night)
+            var manual = EffectiveManualWeather;
+            var look = manual.HasValue ? WeatherConditions.GetLook(manual.Value, night)
                 : _observation != null ? WeatherConditions.GetLook(_observation, night)
                 : WeatherConditions.GetLook(WeatherKind.Sunny, night);
 
@@ -461,6 +489,20 @@ namespace LoveChronicle.Weather
             }
 
             _debugMenu?.Refresh();
+        }
+
+        private RemoteEnvironment _appliedRemoteEnvironment;
+
+        private void ApplyRemoteEnvironment()
+        {
+            var current = Remote;
+            var previous = _appliedRemoteEnvironment;
+            if (previous != null && previous.weather == current.weather && previous.timeOfDay == current.timeOfDay && previous.season == current.season)
+                return;
+            _appliedRemoteEnvironment = current;
+            _season = GetSeason();
+            ChangeWeather();
+            _nextRemoteSyncAt = 0f;
         }
 
         private void CreateWeatherLayers()

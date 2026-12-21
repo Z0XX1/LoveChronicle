@@ -15,6 +15,8 @@ namespace LoveChronicle.Calendar
     {
         [Header("Server")]
         [SerializeField] private string apiBaseUrl = "http://127.0.0.1:5078";
+        [SerializeField, Tooltip("Optional API URL for Android development builds on the local network.")]
+        private string androidDevelopmentApiBaseUrl;
         [SerializeField] private string profileId = "wife";
         [SerializeField] private int initialRemainingDays = 365;
         [SerializeField] private float syncIntervalSeconds = 1800f;
@@ -61,6 +63,10 @@ namespace LoveChronicle.Calendar
         private Vector3 _remainingDaysShadowBaseScale = Vector3.one;
         private Vector2 _remainingDaysBasePosition;
         private Vector2 _remainingDaysShadowBasePosition;
+        private static readonly HashSet<string> RevealedProfiles = new HashSet<string>(StringComparer.Ordinal);
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetSlotSession() => RevealedProfiles.Clear();
 
         public event Action SecretsChanged;
 
@@ -111,7 +117,15 @@ namespace LoveChronicle.Calendar
             _state = _store.LoadOrCreate();
             _state.deviceId = DeviceIdentity.DeviceId;
             _store.Save(_state);
+            if (!string.IsNullOrEmpty(_state.lastMarkedLocalDate))
+                AchievementProgress.Unlock(AchievementProgress.FirstCheckIn, _state.profileId);
+            if (DialogueProgress.Load(_state.profileId) != null)
+                AchievementProgress.Unlock(AchievementProgress.WelcomeDialogue, _state.profileId);
+#if UNITY_ANDROID && !UNITY_EDITOR && DEVELOPMENT_BUILD
+            if (!string.IsNullOrWhiteSpace(androidDevelopmentApiBaseUrl)) apiBaseUrl = androidDevelopmentApiBaseUrl;
+#endif
             _apiClient = new CalendarApiClient(apiBaseUrl, requestTimeoutSeconds);
+            GameServer.Configure(apiBaseUrl, requestTimeoutSeconds);
 
             if (checkInButton != null)
             {
@@ -204,7 +218,7 @@ namespace LoveChronicle.Calendar
             {
                 pageSlider = FindFirstObjectByType<LeftPageSlider>();
             }
-            StartSlotMachine();
+            if (!RevealedProfiles.Contains(_state.profileId)) StartSlotMachine();
             RequestSynchronization();
             StartCoroutine(SynchronizationLoop());
         }
@@ -260,6 +274,7 @@ namespace LoveChronicle.Calendar
             }
 
             var today = TodayString();
+            RevealedProfiles.Add(_state.profileId);
             if (_state.remainingDays <= 0)
             {
                 Render();
@@ -283,6 +298,7 @@ namespace LoveChronicle.Calendar
             _state.lastMarkedLocalDate = today;
             _state.remainingDays = Mathf.Max(0, _state.remainingDays - 1);
             _store.Save(_state);
+            AchievementProgress.Unlock(AchievementProgress.FirstCheckIn, _state.profileId);
             _lastSyncError = string.Empty;
 
             Render();
@@ -351,7 +367,7 @@ namespace LoveChronicle.Calendar
         {
             while (true)
             {
-                yield return new WaitForSecondsRealtime(syncIntervalSeconds);
+                yield return new WaitForSecondsRealtime(Mathf.Min(syncIntervalSeconds, 30f));
                 RequestSynchronization();
             }
         }
@@ -425,6 +441,8 @@ namespace LoveChronicle.Calendar
 
             _state.lastSuccessfulSyncUtc = DateTime.UtcNow.ToString("O", CultureInfo.InvariantCulture);
             _store.Save(_state);
+            if (!string.IsNullOrEmpty(_state.lastMarkedLocalDate))
+                AchievementProgress.Unlock(AchievementProgress.FirstCheckIn, _state.profileId);
             SecretsChanged?.Invoke();
         }
 

@@ -17,17 +17,18 @@ public sealed record DiarySyncRequest(
     List<DiaryEntryRequest>? Entries,
     DiaryNameRequest? Name = null);
 
-public sealed record DiaryNameRequest(string Text, string EditId, string EditedAtUtc);
+public sealed record DiaryNameRequest(string Text, string EditId, string EditedAtUtc, string? BaseEditId = null);
 
-public sealed record ValidatedDiaryName(string Text, string EditId, DateTimeOffset EditedAtUtc);
+public sealed record ValidatedDiaryName(string Text, string EditId, DateTimeOffset EditedAtUtc, string? BaseEditId = null);
 
 public sealed record DiaryEntryRequest(
     string LocalDate,
     string Text,
     string EditId,
-    string EditedAtUtc);
+    string EditedAtUtc,
+    string? BaseEditId = null);
 
-public sealed record ValidatedDiaryEntry(DateOnly LocalDate, string Text, string EditId, DateTimeOffset EditedAtUtc);
+public sealed record ValidatedDiaryEntry(DateOnly LocalDate, string Text, string EditId, DateTimeOffset EditedAtUtc, string? BaseEditId = null);
 
 public sealed record DiarySyncResponse(bool Success, string StartDate, IReadOnlyList<DiaryEntryRequest> Entries, DiaryNameRequest? Name);
 

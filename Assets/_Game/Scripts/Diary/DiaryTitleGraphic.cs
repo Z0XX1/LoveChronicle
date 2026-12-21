@@ -7,7 +7,7 @@ namespace LoveChronicle.Diary
     [RequireComponent(typeof(CanvasRenderer))]
     public sealed class DiaryTitleGraphic : MaskableGraphic
     {
-        private const string Alphabet = "АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ0123456789";
+        private const string Alphabet = "АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ0123456789!/";
         private const int CellSize = 7;
         private const int LogicalHeight = 8;
 
@@ -49,6 +49,12 @@ namespace LoveChronicle.Diary
                 Debug.LogError("LoveChronicle: could not read diary title alphabet: " + exception.Message);
                 return;
             }
+            // The alphabet has an empty cell after the exclamation mark. Build a matching
+            // five-pixel slash there for the achievement counter.
+            var slashX = 11 * CellSize;
+            var slashY = source.height - 3 * CellSize;
+            for (var pixel = 0; pixel < 5; pixel++)
+                pixels[(slashY + 1 + pixel) * source.width + slashX + 1 + pixel] = Color.white;
             for (var index = 0; index < Alphabet.Length; index++)
             {
                 var row = index < 19 ? 0 : index < 33 ? 1 : 2;
@@ -146,6 +152,8 @@ namespace LoveChronicle.Diary
             _title = title ?? string.Empty;
             SetVerticesDirty();
         }
+
+        public float PreferredWidth => MeasureTitle(out _) * _maximumPixelSize;
 
         protected override void OnPopulateMesh(VertexHelper vertices)
         {

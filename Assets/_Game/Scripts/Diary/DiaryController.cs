@@ -45,6 +45,7 @@ namespace LoveChronicle.Diary
         private DiaryLocalStore _store;
         private DiaryInputField _input;
         private TMP_Text _dateText;
+        private TMP_Text _syncStatus;
         private RectTransform _dayContent;
         private ScrollRect _dayScroll;
         private string _selectedDate;
@@ -62,6 +63,7 @@ namespace LoveChronicle.Diary
         private TMP_Text _nameCounter;
         private Button _confirmNameButton;
         private bool _namePromptShownThisVisit;
+        private bool _wasPageOpen;
         private float _namePromptWaitUntil;
 
         private void Awake()
@@ -107,12 +109,15 @@ namespace LoveChronicle.Diary
                 RequestSync();
             }
 
-            if (pageSurface != null && !pageSurface.IsOpen)
+            var pageOpen = pageSurface != null && pageSurface.IsOpen;
+            if (pageOpen && !_wasPageOpen) RequestSync();
+            _wasPageOpen = pageOpen;
+            if (pageSurface != null && !pageOpen)
             {
                 _namePromptShownThisVisit = false;
             }
-            else if (pageSurface != null && (askNameOnEveryOpen || !_store.HasName) && !_namePromptShownThisVisit && !_nameDialog.activeSelf &&
-                     (askNameOnEveryOpen || !_syncing || _previewMode || now >= _namePromptWaitUntil))
+            else if (pageSurface != null && ((_previewMode && askNameOnEveryOpen) || !_store.HasName) && !_namePromptShownThisVisit && !_nameDialog.activeSelf &&
+                     ((_previewMode && askNameOnEveryOpen) || !_syncing || now >= _namePromptWaitUntil))
             {
                 OpenNameDialog();
             }
@@ -166,6 +171,7 @@ namespace LoveChronicle.Diary
             }
 
             _dirty = true;
+            SetSyncStatus("Сохранение…");
         }
 
         private void SaveIfDirty()
@@ -177,6 +183,8 @@ namespace LoveChronicle.Diary
                     _store.Save();
                     _dirty = false;
                     _nextSync = Mathf.Min(_nextSync, Time.unscaledTime + 3f);
+                    if (_store.PendingEntries().Length > 0 || _store.PendingName() != null)
+                        SetSyncStatus("Сохранено на устройстве");
                 }
                 catch (Exception exception)
                 {
@@ -338,13 +346,15 @@ namespace LoveChronicle.Diary
 
         private void RequestSync()
         {
-            if (_previewMode || _syncing || calendar == null || string.IsNullOrWhiteSpace(calendar.ApiBaseUrl) || !isActiveAndEnabled)
+            if (_syncing || !isActiveAndEnabled) return;
+            if (_previewMode || calendar == null || string.IsNullOrWhiteSpace(calendar.ApiBaseUrl))
             {
                 _nextSync = Time.unscaledTime + (calendar != null ? calendar.SyncIntervalSeconds : 1800f);
+                SetSyncStatus(_previewMode ? "Тестовый дневник" : "Сохранено на устройстве");
                 return;
             }
 
-            _nextSync = Time.unscaledTime + calendar.SyncIntervalSeconds;
+            _nextSync = Time.unscaledTime + Mathf.Min(30f, calendar.SyncIntervalSeconds);
             StartCoroutine(Synchronize());
         }
 
@@ -355,14 +365,14 @@ namespace LoveChronicle.Diary
             {
                 SaveIfDirty();
                 var sent = _store.PendingEntries();
-                var payload = new DiarySyncRequest
-                {
-                    profileId = DeviceIdentity.ProfileId,
-                    deviceId = DeviceIdentity.DeviceId,
-                    startDate = _store.State.startDate,
-                    entries = sent,
-                    name = _store.PendingName()
-                };
+                var sentName = _store.PendingName();
+                // Omit the name member entirely when no name edit is pending.
+                DiarySyncRequest payload = sentName == null ? new DiarySyncRequest() : new DiarySyncRequestWithName { name = sentName };
+                payload.profileId = DeviceIdentity.ProfileId;
+                payload.deviceId = DeviceIdentity.DeviceId;
+                payload.startDate = _store.State.startDate;
+                payload.entries = sent;
+                SetSyncStatus("Синхронизация…");
                 var url = calendar.ApiBaseUrl.Trim().TrimEnd('/') + "/api/v1/diary/sync";
                 using (var request = new UnityWebRequest(url, UnityWebRequest.kHttpVerbPOST))
                 {
@@ -373,6 +383,7 @@ namespace LoveChronicle.Diary
                     yield return request.SendWebRequest();
                     if (request.result != UnityWebRequest.Result.Success)
                     {
+                        SyncFailed(request.responseCode > 0 ? "HTTP " + request.responseCode : request.error);
                         yield break;
                     }
 
@@ -383,15 +394,31 @@ namespace LoveChronicle.Diary
                     }
                     catch (Exception)
                     {
+                        SyncFailed("Invalid server response");
                         yield break;
                     }
 
                     if (response == null || !response.success)
                     {
+                        SyncFailed("Unsuccessful server response");
                         yield break;
                     }
 
-                    _store.Merge(response, sent, payload.name);
+                    var previousNameRevision = _store.State.name?.baseEditId;
+                    var previousEntryRevision = _store.GetAdminRevision(_selectedDate);
+                    _store.Merge(response, sent, sentName);
+                    if (_nameDialog.activeSelf && !string.IsNullOrEmpty(_store.State.name?.baseEditId) &&
+                        _store.State.name.baseEditId != previousNameRevision)
+                    {
+                        CloseNameDialog();
+                    }
+                    var currentEntryRevision = _store.GetAdminRevision(_selectedDate);
+                    if (_input.isFocused && !string.IsNullOrEmpty(currentEntryRevision) && currentEntryRevision != previousEntryRevision)
+                    {
+                        _input.DeactivateInputField(true);
+                        if (EventSystem.current != null && EventSystem.current.currentSelectedGameObject == _input.gameObject)
+                            EventSystem.current.SetSelectedGameObject(null);
+                    }
                     _titleGraphic.SetTitle(_store.DisplayName);
                     _dirty = true;
                     SaveIfDirty();
@@ -399,13 +426,27 @@ namespace LoveChronicle.Diary
                     RefreshSelectedEntry();
                     UpdateEntryAccess();
 
-                    _nextSync = Time.unscaledTime + (_store.PendingEntries().Length > 0 || _store.PendingName() != null ? 3f : calendar.SyncIntervalSeconds);
+                    var hasPendingChanges = _store.PendingEntries().Length > 0 || _store.PendingName() != null;
+                    SetSyncStatus(hasPendingChanges ? "Сохранено на устройстве" : "Синхронизировано");
+                    _nextSync = Time.unscaledTime + (hasPendingChanges ? 3f : Mathf.Min(30f, calendar.SyncIntervalSeconds));
                 }
             }
             finally
             {
                 _syncing = false;
             }
+        }
+
+        private void SyncFailed(string reason)
+        {
+            _nextSync = Time.unscaledTime + 5f;
+            SetSyncStatus("Нет синхронизации");
+            Debug.LogWarning("LoveChronicle diary sync: " + reason);
+        }
+
+        private void SetSyncStatus(string value)
+        {
+            if (_syncStatus != null && _syncStatus.text != value) _syncStatus.text = value;
         }
 
         private void BuildInterface()
@@ -416,6 +457,12 @@ namespace LoveChronicle.Diary
             _titleGraphic.Configure(titleAlphabet, 9f, LockedDayInk, alignBaselineToBottom: true);
             _titleGraphic.SetTitle(_store.DisplayName);
             _dateText = CreateText("EntryDate", CreateRegion("DateArea", root, 171, 50, 311, 72), string.Empty, dateFontSize, Ink, TextAlignmentOptions.Center);
+            _syncStatus = CreateText("DiarySyncStatus", CreateRegion("SyncArea", root, 128, 738, 345, 750),
+                "Сохранено на устройстве", 24f, DayInk, TextAlignmentOptions.Center);
+            _syncStatus.textWrappingMode = TextWrappingModes.NoWrap;
+            _syncStatus.enableAutoSizing = true;
+            _syncStatus.fontSizeMin = 18f;
+            _syncStatus.fontSizeMax = 24f;
             CreateDayList(root);
 
             var entry = CreateRegion("EntryInput", root, 128, 100, 345, 736);

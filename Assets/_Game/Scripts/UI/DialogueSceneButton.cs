@@ -90,6 +90,12 @@ namespace LoveChronicle.UI
                 return;
             }
 
+            if (progress != null && RemoteGameProgress.NextDialogue == null)
+            {
+                SceneTransition.ShowNoDialogue(fadeSeconds);
+                return;
+            }
+
             SceneTransition.Load("Dialogue", ScreenOrientation.LandscapeLeft, fadeSeconds, rotationIcon, rotationMessage);
         }
 
@@ -135,7 +141,8 @@ namespace LoveChronicle.UI
             if (_notification != null)
             {
                 var progress = DialogueProgress.Load();
-                _notification.gameObject.SetActive(isActiveAndEnabled && progress != null && !progress.IsCoolingDown);
+                _notification.gameObject.SetActive(isActiveAndEnabled && progress != null && !progress.IsCoolingDown &&
+                                                   RemoteGameProgress.NextDialogue != null);
             }
         }
     }

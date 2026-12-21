@@ -16,6 +16,7 @@ namespace LoveChronicle.Diary
         public string text;
         public string editId;
         public string editedAtUtc;
+        public string baseEditId;
         public bool pending;
     }
 
@@ -34,16 +35,22 @@ namespace LoveChronicle.Diary
         public string text;
         public string editId;
         public string editedAtUtc;
+        public string baseEditId;
         public bool pending;
     }
 
     [Serializable]
-    public sealed class DiarySyncRequest
+    public class DiarySyncRequest
     {
         public string profileId;
         public string deviceId;
         public string startDate;
         public DiaryEntry[] entries;
+    }
+
+    [Serializable]
+    public sealed class DiarySyncRequestWithName : DiarySyncRequest
+    {
         public DiaryName name;
     }
 
@@ -143,6 +150,8 @@ namespace LoveChronicle.Diary
 
         public string GetText(string date) => FindEntry(date)?.text ?? string.Empty;
 
+        internal string GetAdminRevision(string date) => FindEntry(date)?.baseEditId;
+
         public bool HasName => State.name != null && !string.IsNullOrWhiteSpace(State.name.text);
 
         public string DisplayName => HasName ? State.name.text : DefaultName;
@@ -183,6 +192,7 @@ namespace LoveChronicle.Diary
                 text = name,
                 editId = Guid.NewGuid().ToString("N"),
                 editedAtUtc = now.ToString("O", CultureInfo.InvariantCulture),
+                baseEditId = State.name?.baseEditId,
                 pending = true
             };
             return true;
@@ -195,7 +205,8 @@ namespace LoveChronicle.Diary
             {
                 text = name.text,
                 editId = name.editId,
-                editedAtUtc = name.editedAtUtc
+                editedAtUtc = name.editedAtUtc,
+                baseEditId = name.baseEditId
             } : null;
         }
 
@@ -239,7 +250,8 @@ namespace LoveChronicle.Diary
                 localDate = entry.localDate,
                 text = entry.text,
                 editId = entry.editId,
-                editedAtUtc = entry.editedAtUtc
+                editedAtUtc = entry.editedAtUtc,
+                baseEditId = entry.baseEditId
             }).ToArray();
         }
 
@@ -259,7 +271,8 @@ namespace LoveChronicle.Diary
                 }
 
                 var current = FindEntry(remote.localDate);
-                if (current != null && current.pending && !sentIds.Contains(current.editId) && current.editId != remote.editId)
+                var adminChanged = !string.IsNullOrEmpty(remote.baseEditId) && current?.baseEditId != remote.baseEditId;
+                if (!adminChanged && current != null && current.pending && !sentIds.Contains(current.editId) && current.editId != remote.editId)
                 {
                     // Edits made after the request started must remain queued.
                     continue;
@@ -282,7 +295,8 @@ namespace LoveChronicle.Diary
             if (remoteName != null && !string.IsNullOrWhiteSpace(remoteName.text) && FilterName(remoteName.text).Trim() == remoteName.text)
             {
                 var currentName = State.name;
-                if (currentName == null || !currentName.pending || currentName.editId == sentName?.editId || currentName.editId == remoteName.editId)
+                var adminChanged = !string.IsNullOrEmpty(remoteName.baseEditId) && currentName?.baseEditId != remoteName.baseEditId;
+                if (adminChanged || currentName == null || !currentName.pending || currentName.editId == sentName?.editId || currentName.editId == remoteName.editId)
                 {
                     remoteName.pending = false;
                     State.name = remoteName;

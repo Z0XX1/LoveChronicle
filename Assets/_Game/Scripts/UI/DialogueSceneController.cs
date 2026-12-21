@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Linq;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -30,9 +31,44 @@ namespace LoveChronicle.UI
             }
             else
             {
-                dialogueView.ShowIdle();
+                _dialogue = StartCoroutine(PlayPublishedDialogue());
             }
         }
+
+        private IEnumerator PlayPublishedDialogue()
+        {
+            var script = RemoteGameProgress.NextDialogue;
+            if (script == null)
+            {
+                dialogueView.ShowIdle();
+                _dialogue = null;
+                yield break;
+            }
+
+            var run = RemoteGameProgress.Begin(script);
+            var node = script.FindNode(run.currentNodeId);
+            if (node == null)
+            {
+                dialogueView.ShowIdle();
+                _dialogue = null;
+                yield break;
+            }
+            yield return dialogueView.OpenWindow();
+            dialogueView.AlignPublishedPigToFrame();
+            yield return dialogueView.RevealPig(node.emotion);
+            while (!run.completed && (node = script.FindNode(run.currentNodeId)) != null)
+            {
+                dialogueView.SetEmotion(node.emotion);
+                var hasAnswers = node.answers.Length > 0;
+                yield return dialogueView.Say(node.text, !hasAnswers);
+                if (hasAnswers) yield return dialogueView.Choose(node.answers.Select(answer => answer.text).ToArray());
+                RemoteGameProgress.Advance(run, node, hasAnswers ? dialogueView.SelectedAnswer : -1);
+            }
+            _dialogue = null;
+            ReturnToMain();
+        }
+
+        private void OnDestroy() => RemoteGameProgress.CancelSync();
 
         private void Update()
         {
@@ -77,7 +113,6 @@ namespace LoveChronicle.UI
                 yield return dialogueView.Say("Ну ладно( Не думал что это для тебя дефолт...");
                 yield return dialogueView.Say("Если хочешь забрать ачивку сразу, то забирай и уходи отсюда.");
                 DialogueProgress.Complete(WelcomeDialogueProgress.Offended);
-                // The achievement will be granted here when the achievement system is implemented.
                 _dialogue = null;
                 ReturnToMain();
                 yield break;

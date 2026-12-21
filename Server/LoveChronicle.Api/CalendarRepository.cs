@@ -118,6 +118,9 @@ public sealed class CalendarRepository(NpgsqlDataSource dataSource)
                 outcome text NOT NULL CHECK (outcome IN ('welcomed', 'offended')),
                 completed_at timestamptz NOT NULL
             );
+
+            ALTER TABLE diary_names ADD COLUMN IF NOT EXISTS admin_edit_id text NULL;
+            ALTER TABLE diary_entries ADD COLUMN IF NOT EXISTS admin_edit_id text NULL;
             """;
 
         await using var command = dataSource.CreateCommand(sql);
@@ -156,13 +159,15 @@ public sealed class CalendarRepository(NpgsqlDataSource dataSource)
                 VALUES (@profileId, @title, @editId, @editedAt)
                 ON CONFLICT (profile_id) DO UPDATE
                 SET title = EXCLUDED.title, edit_id = EXCLUDED.edit_id, edited_at = EXCLUDED.edited_at
-                WHERE (EXCLUDED.edited_at, EXCLUDED.edit_id) > (diary_names.edited_at, diary_names.edit_id);
+                WHERE (EXCLUDED.edited_at, EXCLUDED.edit_id) > (diary_names.edited_at, diary_names.edit_id)
+                  AND (diary_names.admin_edit_id IS NULL OR @baseEditId = diary_names.admin_edit_id);
                 """;
             await using var command = new NpgsqlCommand(nameSql, connection, transaction);
             command.Parameters.AddWithValue("profileId", profileId);
             command.Parameters.AddWithValue("title", name.Text);
             command.Parameters.AddWithValue("editId", name.EditId);
             command.Parameters.AddWithValue("editedAt", name.EditedAtUtc.ToUniversalTime());
+            command.Parameters.AddWithValue("baseEditId", name.BaseEditId ?? "");
             await command.ExecuteNonQueryAsync(cancellationToken);
         }
 
@@ -175,7 +180,8 @@ public sealed class CalendarRepository(NpgsqlDataSource dataSource)
                 SET entry_text = EXCLUDED.entry_text,
                     edit_id = EXCLUDED.edit_id,
                     edited_at = EXCLUDED.edited_at
-                WHERE (EXCLUDED.edited_at, EXCLUDED.edit_id) > (diary_entries.edited_at, diary_entries.edit_id);
+                WHERE (EXCLUDED.edited_at, EXCLUDED.edit_id) > (diary_entries.edited_at, diary_entries.edit_id)
+                  AND (diary_entries.admin_edit_id IS NULL OR @baseEditId = diary_entries.admin_edit_id);
                 """;
             await using var command = new NpgsqlCommand(entrySql, connection, transaction);
             command.Parameters.AddWithValue("profileId", profileId);
@@ -183,11 +189,12 @@ public sealed class CalendarRepository(NpgsqlDataSource dataSource)
             command.Parameters.AddWithValue("entryText", entry.Text);
             command.Parameters.AddWithValue("editId", entry.EditId);
             command.Parameters.AddWithValue("editedAt", entry.EditedAtUtc.ToUniversalTime());
+            command.Parameters.AddWithValue("baseEditId", entry.BaseEditId ?? "");
             await command.ExecuteNonQueryAsync(cancellationToken);
         }
 
         const string readSql = """
-            SELECT local_date, entry_text, edit_id, edited_at
+            SELECT local_date, entry_text, edit_id, edited_at, admin_edit_id
             FROM diary_entries WHERE profile_id = @profileId ORDER BY local_date;
             """;
         var savedEntries = new List<DiaryEntryRequest>();
@@ -201,19 +208,19 @@ public sealed class CalendarRepository(NpgsqlDataSource dataSource)
                     reader.GetFieldValue<DateOnly>(0).ToString("yyyy-MM-dd"),
                     reader.GetString(1),
                     reader.GetString(2),
-                    ToDateTimeOffset(reader.GetDateTime(3)).ToString("O")));
+                    ToDateTimeOffset(reader.GetDateTime(3)).ToString("O"), reader.IsDBNull(4) ? null : reader.GetString(4)));
             }
         }
 
         DiaryNameRequest? savedName = null;
-        const string readNameSql = "SELECT title, edit_id, edited_at FROM diary_names WHERE profile_id = @profileId;";
+        const string readNameSql = "SELECT title, edit_id, edited_at, admin_edit_id FROM diary_names WHERE profile_id = @profileId;";
         await using (var command = new NpgsqlCommand(readNameSql, connection, transaction))
         {
             command.Parameters.AddWithValue("profileId", profileId);
             await using var reader = await command.ExecuteReaderAsync(cancellationToken);
             if (await reader.ReadAsync(cancellationToken))
             {
-                savedName = new DiaryNameRequest(reader.GetString(0), reader.GetString(1), ToDateTimeOffset(reader.GetDateTime(2)).ToString("O"));
+                savedName = new DiaryNameRequest(reader.GetString(0), reader.GetString(1), ToDateTimeOffset(reader.GetDateTime(2)).ToString("O"), reader.IsDBNull(3) ? null : reader.GetString(3));
             }
         }
 

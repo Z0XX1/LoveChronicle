@@ -51,7 +51,7 @@ namespace LoveChronicle.Editor
 
         private static void ApplyForScene(Scene scene)
         {
-            if (!scene.IsValid() || (scene.name != "Dialogue" && scene.name != "Main" && scene.name != "Loading"))
+            if (!scene.IsValid() || (scene.name != "Dialogue" && scene.name != "Main" && scene.name != "Loading" && scene.name != "Admin"))
             {
                 return;
             }
