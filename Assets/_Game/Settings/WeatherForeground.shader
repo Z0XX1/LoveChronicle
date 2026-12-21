@@ -8,6 +8,9 @@ Shader "LoveChronicle/UI/WeatherForeground"
         _PixelGrid ("Pixel Grid", Vector) = (180,390,0,0)
         _WeatherTime ("Time", Float) = 0
         _Celestial ("Sun Position", Vector) = (0.89,0.925,0,0)
+        [HideInInspector] _SrcBlend ("Source Blend", Float) = 1
+        [HideInInspector] _DstBlend ("Destination Blend", Float) = 10
+        [HideInInspector] _RenderToTexture ("Render To Texture", Float) = 0
     }
 
     SubShader
@@ -16,7 +19,7 @@ Shader "LoveChronicle/UI/WeatherForeground"
         Cull Off
         ZWrite Off
         ZTest [unity_GUIZTestMode]
-        Blend One OneMinusSrcAlpha
+        Blend [_SrcBlend] [_DstBlend]
 
         Pass
         {
@@ -34,13 +37,14 @@ Shader "LoveChronicle/UI/WeatherForeground"
             float4 _PixelGrid;
             float _WeatherTime;
             float4 _Celestial;
+            float _RenderToTexture;
 
             v2f vert(appdata v)
             {
                 v2f o;
                 o.vertex = UnityObjectToClipPos(v.vertex);
                 o.uv = v.uv;
-                o.color = v.color;
+                o.color = _RenderToTexture > 0.5 ? half4(1,1,1,1) : v.color;
                 return o;
             }
 

@@ -621,7 +621,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: -8494061247245730466, guid: 174b587256f9b03479b7c58e3530baa0, type: 3}
+  m_Sprite: {fileID: 9173491524980440503, guid: 199b6a693e3677541a4f1e4d90c556eb, type: 3}
   m_Type: 0
   m_PreserveAspect: 0
   m_FillCenter: 1
@@ -845,11 +845,11 @@ Camera:
   m_TargetTexture: {fileID: 0}
   m_TargetDisplay: 0
   m_TargetEye: 3
-  m_HDR: 1
-  m_AllowMSAA: 1
+  m_HDR: 0
+  m_AllowMSAA: 0
   m_AllowDynamicResolution: 0
   m_ForceIntoRT: 0
-  m_OcclusionCulling: 1
+  m_OcclusionCulling: 0
   m_StereoConvergence: 10
   m_StereoSeparation: 0.022
 --- !u!4 &148624891
@@ -879,7 +879,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a79441f348de89743a2939f4d699eac1, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Unity.RenderPipelines.Universal.Runtime::UnityEngine.Rendering.Universal.UniversalAdditionalCameraData
-  m_RenderShadows: 1
+  m_RenderShadows: 0
   m_RequiresDepthTextureOption: 2
   m_RequiresOpaqueTextureOption: 2
   m_CameraType: 0
@@ -897,7 +897,7 @@ MonoBehaviour:
   m_Dithering: 0
   m_ClearDepth: 1
   m_AllowXRRendering: 1
-  m_AllowHDROutput: 1
+  m_AllowHDROutput: 0
   m_UseScreenCoordOverride: 0
   m_ScreenSizeOverride: {x: 0, y: 0, z: 0, w: 0}
   m_ScreenCoordScaleBias: {x: 0, y: 0, z: 0, w: 0}
@@ -1211,6 +1211,8 @@ MonoBehaviour:
   sunSprite: {fileID: 8711881684830117064, guid: a71c7441ea943784489f4946ebbdeb43, type: 3}
   moonSprite: {fileID: 7910486872698839910, guid: a71c7441ea943784489f4946ebbdeb43, type: 3}
   foregroundShader: {fileID: 4800000, guid: 6f5fc6eb3c484f24a33d07d405cc1521, type: 3}
+  weatherDisplayShader: {fileID: 4800000, guid: 3069446d9a854cf980646cd8e31a35f6, type: 3}
+  pageSlider: {fileID: 51879132}
   celestialPosition: {x: 0.89, y: 0.925}
   sunSize: 110
   moonSize: 126
@@ -1219,8 +1221,8 @@ MonoBehaviour:
   requestTimeoutSeconds: 12
   transitionSeconds: 1.2
   pixelGridWidth: 180
-  bookBackground: {fileID: 85290007}
-  bookNightShader: {fileID: 4800000, guid: 0921d8dd19a34617851c457537d830b2, type: 3}
+  snowShakeThreshold: 1.35
+  snowShakeWindow: 0.45
   backgroundFadeSeconds: 1.5
   seasonalLogo: {fileID: 165878678}
   seasonMode: 0
@@ -1230,18 +1232,9 @@ MonoBehaviour:
   winterStartDay: 1
   winterBackgrounds:
     mainDefault: {fileID: 2040494031540062319, guid: 97efee33440a36345a7afff29f265900, type: 3}
-    bookDefault: {fileID: -8494061247245730466, guid: 174b587256f9b03479b7c58e3530baa0, type: 3}
   summerBackgrounds:
     mainDefault: {fileID: 3172352850397691728, guid: 3acf414a6ce4f534c9bf76de3b9b3c1a, type: 3}
-    bookDefault: {fileID: -3694914307551374402, guid: 43d48122dfd003346bf9df6f593183e2, type: 3}
-  backgroundVariants:
-  - season: 0
-    timeOfDay: 2
-    anyWeather: 1
-    weather: 0
-    mainBackground: {fileID: 0}
-    bookBackground: {fileID: -3301317621121710002, guid: a03682ebed0dcd94b8b24900a0c66952, type: 3}
-    bookAlreadyNight: 1
+  backgroundVariants: []
   showDebugMenu: 0
   debugParent: {fileID: 1819910477}
 --- !u!1 &284963288

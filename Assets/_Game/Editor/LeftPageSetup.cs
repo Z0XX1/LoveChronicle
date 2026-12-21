@@ -4,7 +4,6 @@ using System.Linq;
 using LoveChronicle.Calendar;
 using LoveChronicle.Diary;
 using LoveChronicle.UI;
-using LoveChronicle.Weather;
 using TMPro;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -18,7 +17,7 @@ namespace LoveChronicle.Editor
     {
         private const string MainScenePath = "Assets/_Game/Scenes/Main.unity";
         private const string HandleSpritePath = "Assets/ArtSource/Interactive/losayotestanim.png";
-        private const string BookBackgroundPath = "Assets/ArtSource/UI/BG/bookbgwinterdefault.png";
+        private const string BookBackgroundPath = "Assets/ArtSource/UI/BG/bookbg.png";
         private const string ScrollArrowPath = "Assets/ArtSource/UI/arrowscroll.png";
         private const string TitleAlphabetPath = "Assets/ArtSource/Fonts/myfont.png";
         private const string RequestFileName = "LoveChronicle.SetupLeftPage.request";
@@ -138,14 +137,7 @@ namespace LoveChronicle.Editor
                 var pageImage = pageObject.GetComponent<Image>();
                 pageImage.color = new Color32(34, 32, 53, 255);
                 pageImage.raycastTarget = true;
-                var bookBackground = AddBookBackground(pageRect, bookSprite);
-                var weather = mainPage.GetComponent<WeatherController>();
-                if (weather != null)
-                {
-                    var serializedWeather = new SerializedObject(weather);
-                    serializedWeather.FindProperty("bookBackground").objectReferenceValue = bookBackground;
-                    serializedWeather.ApplyModifiedPropertiesWithoutUndo();
-                }
+                AddBookBackground(pageRect, bookSprite);
 
                 var handleObject = new GameObject(
                     "LosyaoDragHandle",

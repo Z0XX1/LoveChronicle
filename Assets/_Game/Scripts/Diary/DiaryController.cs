@@ -626,7 +626,8 @@ namespace LoveChronicle.Diary
             thumb.anchorMin = track.anchorMin;
             thumb.anchorMax = track.anchorMax;
             AddImage(thumb, ScrollThumbColor).raycastTarget = false;
-            var scrollbar = area.gameObject.AddComponent<Scrollbar>();
+            var scrollbar = area.gameObject.AddComponent<DiaryScrollbar>();
+            scrollbar.ConfigureGestures(pageSurface);
             scrollbar.targetGraphic = handleImage;
             scrollbar.handleRect = handle;
             scrollbar.direction = Scrollbar.Direction.TopToBottom;

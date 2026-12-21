@@ -91,7 +91,7 @@ namespace LoveChronicle.UI
             _dragging = true;
             _dragStartedOpen = _progress > 0.5f;
             _dragVelocity = 0f;
-            _dragStartPointerX = GetLocalPointerX(eventData);
+            _dragStartPointerX = GetLocalPointerX(eventData, eventData.pressPosition);
             _dragStartPageX = GetPageWidth() * _progress;
             _lastPointerX = _dragStartPointerX;
             _lastPointerTime = Time.unscaledTime;
@@ -104,7 +104,7 @@ namespace LoveChronicle.UI
                 return;
             }
 
-            var pointerX = GetLocalPointerX(eventData);
+            var pointerX = GetLocalPointerX(eventData, eventData.position);
             var pageWidth = GetPageWidth();
             var manualDistance = pageWidth * manualPullFraction;
             var minimumPageX = _dragStartedOpen ? pageWidth - manualDistance : 0f;
@@ -219,11 +219,11 @@ namespace LoveChronicle.UI
             return page != null ? Mathf.Max(1f, page.rect.width) : 1f;
         }
 
-        private float GetLocalPointerX(PointerEventData eventData)
+        private float GetLocalPointerX(PointerEventData eventData, Vector2 position)
         {
             if (_viewport != null && RectTransformUtility.ScreenPointToLocalPointInRectangle(
                     _viewport,
-                    eventData.position,
+                    position,
                     eventData.pressEventCamera,
                     out var localPoint))
             {
@@ -231,7 +231,7 @@ namespace LoveChronicle.UI
             }
 
             var scaleFactor = _canvas != null ? Mathf.Max(0.001f, _canvas.scaleFactor) : 1f;
-            return eventData.position.x / scaleFactor;
+            return position.x / scaleFactor;
         }
 
         private void StopSettleAnimation()

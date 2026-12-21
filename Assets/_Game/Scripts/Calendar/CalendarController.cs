@@ -172,6 +172,12 @@ namespace LoveChronicle.Calendar
                 return;
             }
 
+            // The reels change their vertex positions continuously. Isolate their UI batches.
+            if (viewportRect.GetComponent<Canvas>() == null)
+            {
+                viewportRect.gameObject.AddComponent<Canvas>();
+            }
+
             const float desiredViewportHeight = 222f;
             var upperExpansion = desiredViewportHeight - viewportRect.sizeDelta.y;
             if (Mathf.Abs(upperExpansion) > 0.01f)

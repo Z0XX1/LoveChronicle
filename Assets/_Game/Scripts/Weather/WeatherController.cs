@@ -29,6 +29,8 @@ namespace LoveChronicle.Weather
         [SerializeField] private Sprite sunSprite;
         [SerializeField] private Sprite moonSprite;
         [SerializeField] private Shader foregroundShader;
+        [SerializeField] private Shader weatherDisplayShader;
+        [SerializeField] private LeftPageSlider pageSlider;
         [SerializeField, FormerlySerializedAs("moonPosition")] private Vector2 celestialPosition = new Vector2(0.89f, 0.925f);
         [SerializeField, Min(16f)] private float sunSize = 110f;
         [SerializeField, Min(16f)] private float moonSize = 126f;
@@ -37,10 +39,10 @@ namespace LoveChronicle.Weather
         [SerializeField, Min(1)] private int requestTimeoutSeconds = 12;
         [SerializeField, Min(0f)] private float transitionSeconds = 1.2f;
         [SerializeField, Min(64f)] private float pixelGridWidth = 180f;
+        [SerializeField, Range(0.8f, 3f)] private float snowShakeThreshold = 1.35f;
+        [SerializeField, Range(0.15f, 0.8f)] private float snowShakeWindow = 0.45f;
 
         [Header("Seasonal backgrounds")]
-        [SerializeField] private Image bookBackground;
-        [SerializeField] private Shader bookNightShader;
         [SerializeField, Min(0f)] private float backgroundFadeSeconds = 1.5f;
         [SerializeField] private LogoSwordAnimator seasonalLogo;
         [SerializeField] private WeatherSeasonMode seasonMode = WeatherSeasonMode.Automatic;
@@ -70,8 +72,6 @@ namespace LoveChronicle.Weather
         private static readonly int SecondarySkyUvRectId = Shader.PropertyToID("_SecondarySkyUvRect");
         private static readonly int SecondarySkyUvTransformId = Shader.PropertyToID("_SecondarySkyUvTransform");
         private static readonly int HasSecondarySkySourceId = Shader.PropertyToID("_HasSecondarySkySource");
-        private static readonly int BookNightId = Shader.PropertyToID("_Night");
-        private static readonly int BookAlreadyNightId = Shader.PropertyToID("_AlreadyNight");
 
         private static WeatherKind? _manualWeather;
         private static WeatherTimeOfDay _timeOfDayMode;
@@ -82,10 +82,13 @@ namespace LoveChronicle.Weather
 
         private Material _material;
         private Material _foregroundMaterial;
+        private WeatherRenderLayer _weatherRenderLayer;
+        private WeatherRenderLayer _foregroundRenderLayer;
         private RawImage _foreground;
         private Image _sun;
         private Image _moon;
         private WeatherSnowGraphic _snow;
+        private readonly SnowShakeDetector _snowShake = new SnowShakeDetector();
         private WeatherObservation _observation;
         private long _fetchedAtUtc;
         private long _nextRequestUtc;
@@ -99,10 +102,7 @@ namespace LoveChronicle.Weather
         private Sprite _skySprite;
         private Sprite _secondarySkySprite;
         private WeatherDebugMenu _debugMenu;
-        private Material _bookMaterial;
         private SeasonalBackgroundFader _backgroundFader;
-        private Sprite _currentBookSprite;
-        private bool _bookAlreadyNight;
         private WeatherSeason _season;
         private WeatherSeason _appliedSeason;
         private WeatherKind _backgroundWeather;
@@ -180,11 +180,6 @@ namespace LoveChronicle.Weather
             {
                 _backgroundFader = new SeasonalBackgroundFader(skyBackground);
             }
-            if (bookBackground != null && bookNightShader != null)
-            {
-                _bookMaterial = new Material(bookNightShader);
-                bookBackground.material = _bookMaterial;
-            }
             ApplyBackgrounds();
             _currentLook = GetActiveLook();
             _targetLook = _currentLook;
@@ -196,6 +191,14 @@ namespace LoveChronicle.Weather
                 _material = new Material(weatherOverlay.material);
                 weatherOverlay.material = _material;
                 CreateWeatherLayers();
+                if (weatherDisplayShader != null)
+                {
+                    _weatherRenderLayer = new WeatherRenderLayer(weatherOverlay, _material, weatherDisplayShader);
+                    if (_foreground != null)
+                    {
+                        _foregroundRenderLayer = new WeatherRenderLayer(_foreground, _foregroundMaterial, weatherDisplayShader);
+                    }
+                }
                 ApplyVisuals(0f);
             }
 
@@ -229,10 +232,22 @@ namespace LoveChronicle.Weather
 
             _backgroundFader?.Advance(Time.unscaledDeltaTime);
             ApplyVisuals(Time.unscaledDeltaTime);
+            var listenForShake = Application.isFocused && (pageSlider == null || !pageSlider.IsOpen) &&
+                                 SnowPhysicsEnabled && _snow != null &&
+                                 (_snow.HasPiles || _currentLook.Conditions.y > 0.025f);
+            _snowShake.SetActive(listenForShake);
+            if (listenForShake && _snowShake.TryDetect(snowShakeThreshold, snowShakeWindow, out var impulse))
+            {
+                _snow.ShakeOffSnow(impulse);
+            }
         }
 
         private void OnApplicationPause(bool paused)
         {
+            if (paused)
+            {
+                _snowShake.Stop();
+            }
             if (!paused)
             {
                 RefreshSeason();
@@ -242,6 +257,10 @@ namespace LoveChronicle.Weather
 
         private void OnApplicationFocus(bool focused)
         {
+            if (!focused)
+            {
+                _snowShake.Stop();
+            }
             if (focused)
             {
                 RefreshSeason();
@@ -251,6 +270,7 @@ namespace LoveChronicle.Weather
 
         private void OnDisable()
         {
+            _snowShake.Stop();
             var request = _activeRequest;
             _activeRequest = null;
             request?.Abort();
@@ -262,6 +282,8 @@ namespace LoveChronicle.Weather
 
         private void OnDestroy()
         {
+            _weatherRenderLayer?.Dispose();
+            _foregroundRenderLayer?.Dispose();
             if (_material != null)
             {
                 Destroy(_material);
@@ -270,10 +292,6 @@ namespace LoveChronicle.Weather
             if (_foregroundMaterial != null)
             {
                 Destroy(_foregroundMaterial);
-            }
-            if (_bookMaterial != null)
-            {
-                Destroy(_bookMaterial);
             }
         }
 
@@ -314,6 +332,10 @@ namespace LoveChronicle.Weather
             PlayerPrefs.SetInt(SnowPhysicsKey, enabled ? 1 : 0);
             PlayerPrefs.Save();
             _snow?.SetPhysicsEnabled(enabled);
+            if (!enabled)
+            {
+                _snowShake.Stop();
+            }
         }
 
         private static void LoadEnvironmentPreferences()
@@ -401,18 +423,10 @@ namespace LoveChronicle.Weather
             _appliedSeason = _season;
 
             var defaults = _season == WeatherSeason.Winter ? winterBackgrounds : summerBackgrounds;
-            WeatherBackgrounds.Resolve(defaults, backgroundVariants, _season, weather, night,
-                out var main, out var book, out var bookAlreadyNight);
+            var main = WeatherBackgrounds.Resolve(defaults, backgroundVariants, _season, weather, night);
             if (skyBackground != null && main != null)
             {
                 _backgroundFader?.SetBackground(main, seasonChanged ? backgroundFadeSeconds : 0f);
-            }
-
-            if (bookBackground != null && book != null)
-            {
-                // The existing winter night artwork already has the matching tint.
-                _bookAlreadyNight = night && bookAlreadyNight;
-                _currentBookSprite = book;
             }
 
             seasonalLogo?.SetWinter(_season == WeatherSeason.Winter);
@@ -458,6 +472,8 @@ namespace LoveChronicle.Weather
             _moon = CreateCelestialImage("Moon", celestial, moonSprite, celestialPosition, moonSize);
 
             var snow = CreateLayer("Snowflakes", parent);
+            // The changing particle mesh must not rebuild the batches of the entire main UI.
+            snow.gameObject.AddComponent<Canvas>();
             _snow = snow.gameObject.AddComponent<WeatherSnowGraphic>();
             _snow.raycastTarget = false;
             _snow.maskable = false;
@@ -505,8 +521,12 @@ namespace LoveChronicle.Weather
 
         private void ApplyVisuals(float deltaTime)
         {
-            UpdateBookLighting();
             if (_material == null)
+            {
+                return;
+            }
+
+            if (pageSlider != null && pageSlider.IsOpen)
             {
                 return;
             }
@@ -539,7 +559,11 @@ namespace LoveChronicle.Weather
             }
 
             var size = weatherOverlay.rectTransform.rect.size;
-            if (size != _lastOverlaySize && size.x > 0f && size.y > 0f)
+            if (size.x <= 0f || size.y <= 0f)
+            {
+                return;
+            }
+            if (size != _lastOverlaySize)
             {
                 _lastOverlaySize = size;
                 var width = Mathf.Max(64f, pixelGridWidth);
@@ -551,53 +575,18 @@ namespace LoveChronicle.Weather
                 }
             }
 
-            if (size.x > 0f)
-            {
-                _material.SetVector(CelestialSizeId, new Vector4(sunSize / size.x, moonSize / size.x, 0f, 0f));
-            }
+            _material.SetVector(CelestialSizeId, new Vector4(sunSize / size.x, moonSize / size.x, 0f, 0f));
 
             if (_currentLook.Lighting.y > 0.001f)
             {
                 UpdateSkySource();
             }
-        }
 
-        private void UpdateBookLighting()
-        {
-            if (bookBackground == null || _currentBookSprite == null)
-            {
-                return;
-            }
-
-            if (_bookMaterial == null)
-            {
-                bookBackground.sprite = _currentBookSprite;
-                return;
-            }
-
-            var night = _currentLook.Lighting.y;
-            var defaults = _season == WeatherSeason.Winter ? winterBackgrounds : summerBackgrounds;
-            // During the light transition use the day artwork so the border darkens smoothly.
-            var showNightArtwork = _bookAlreadyNight && night >= 0.999f;
-            var sprite = _bookAlreadyNight && !showNightArtwork && defaults?.bookDefault != null
-                ? defaults.bookDefault : _currentBookSprite;
-            if (bookBackground.sprite != sprite)
-            {
-                bookBackground.sprite = sprite;
-            }
-
-            _bookMaterial.SetFloat(BookNightId, night);
-            _bookMaterial.SetFloat(BookAlreadyNightId, showNightArtwork ? 1f : 0f);
-            _bookMaterial.SetVector(SkyUvRectId, DataUtility.GetOuterUV(sprite));
-            _bookMaterial.SetVector(ConditionsId, _currentLook.Conditions);
-            _bookMaterial.SetVector(LightingId, _currentLook.Lighting);
-            _bookMaterial.SetFloat(TimeId, Time.unscaledTime);
-            _bookMaterial.SetVector(CelestialId, new Vector4(celestialPosition.x, celestialPosition.y, 0f, 0f));
-            var size = bookBackground.rectTransform.rect.size;
-            if (size.x > 0f && size.y > 0f)
-            {
-                _bookMaterial.SetVector(GridId, new Vector4(pixelGridWidth, pixelGridWidth * size.y / size.x, 0f, 0f));
-            }
+            // Two samples per weather-grid pixel preserve the softer glow and moving sun rays.
+            var renderWidth = Mathf.RoundToInt(Mathf.Max(64f, pixelGridWidth) * 2f);
+            var renderHeight = Mathf.Clamp(Mathf.RoundToInt(renderWidth * size.y / size.x), 1, SystemInfo.maxTextureSize);
+            _weatherRenderLayer?.Render(renderWidth, renderHeight);
+            _foregroundRenderLayer?.Render(renderWidth, renderHeight);
         }
 
         private void UpdateSkySource()

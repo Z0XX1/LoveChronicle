@@ -10,7 +10,7 @@ namespace LoveChronicle.Weather
     {
         private const int MaxFlakes = 320;
         private const int MaxSnowChunks = 96;
-        private const float MaxPileHeight = 8f;
+        private const float MaxPileHeight = 4f;
         private readonly Flake[] _flakes = new Flake[MaxFlakes];
         private readonly SnowChunk[] _chunks = new SnowChunk[MaxSnowChunks];
         private readonly Dictionary<Sprite, float[]> _spriteProfiles = new Dictionary<Sprite, float[]>();
@@ -23,6 +23,8 @@ namespace LoveChronicle.Weather
         private bool _initialized;
         private bool _hasPiles;
         private bool _physicsEnabled = true;
+
+        public bool HasPiles => _hasPiles;
 
         public void SetPhysicsEnabled(bool enabled)
         {
@@ -99,27 +101,86 @@ namespace LoveChronicle.Weather
                     continue;
                 }
 
+                ShedSnow(surface, pixel, 1f, 0f);
+                SetVerticesDirty();
+                return;
+            }
+        }
+
+        public void ShakeOffSnow(Vector3 acceleration)
+        {
+            if (!_physicsEnabled || !_hasPiles)
+            {
+                return;
+            }
+
+            var pixel = rectTransform.rect.width / 180f;
+            if (pixel <= 0f)
+            {
+                return;
+            }
+
+            // Use the current button positions, including any UI animation still in progress.
+            UpdateButtonSurfaces(pixel);
+            var impulse = Mathf.Lerp(1.7f, 2.7f, Mathf.InverseLerp(1.3f, 3f, acceleration.magnitude));
+            var horizontalBias = Mathf.Clamp(acceleration.x, -1f, 1f) * 0.45f;
+            var chunksPerButton = Mathf.Max(1, MaxSnowChunks / Mathf.Max(1, _surfaces.Length));
+            foreach (var surface in _surfaces)
+            {
+                if (surface.Visible)
+                {
+                    ShedSnow(surface, pixel, impulse, horizontalBias, chunksPerButton);
+                }
+                else
+                {
+                    System.Array.Clear(surface.Heights, 0, surface.Heights.Length);
+                }
+            }
+
+            _hasPiles = false;
+            SetVerticesDirty();
+        }
+
+        private void ShedSnow(SnowSurface surface, float pixel, float impulse, float horizontalBias, int chunkBudget = int.MaxValue)
+        {
+            var desiredChunks = 0;
+            if (chunkBudget != int.MaxValue)
+            {
                 for (var i = 0; i < surface.Heights.Length; i++)
                 {
-                    var amount = surface.Heights[i];
-                    if (amount <= 0f)
+                    if (surface.Heights[i] > 0f && !float.IsNegativeInfinity(surface.Tops[i]))
+                    {
+                        desiredChunks += Mathf.Clamp(Mathf.CeilToInt(surface.Heights[i] / 2.5f), 1, 3);
+                    }
+                }
+            }
+
+            var candidate = 0;
+            var spawnRate = desiredChunks > chunkBudget ? (float)chunkBudget / desiredChunks : 1f;
+            for (var i = 0; i < surface.Heights.Length; i++)
+            {
+                var amount = surface.Heights[i];
+                surface.Heights[i] = 0f;
+                if (amount <= 0f || float.IsNegativeInfinity(surface.Tops[i]))
+                {
+                    continue;
+                }
+
+                var side = i < surface.Heights.Length / 2 ? -1f : 1f;
+                var x = Mathf.Lerp(surface.Left, surface.Right, (i + 0.5f) / surface.Heights.Length);
+                var chunks = Mathf.Clamp(Mathf.CeilToInt(amount / 2.5f), 1, 3);
+                for (var j = 0; j < chunks; j++)
+                {
+                    var shouldSpawn = Mathf.FloorToInt(candidate * spawnRate) < Mathf.FloorToInt((candidate + 1) * spawnRate);
+                    candidate++;
+                    if (!shouldSpawn)
                     {
                         continue;
                     }
 
-                    var side = i < surface.Heights.Length / 2 ? -1f : 1f;
-                    var x = Mathf.Lerp(surface.Left, surface.Right, (i + 0.5f) / surface.Heights.Length);
-                    var chunks = Mathf.Clamp(Mathf.CeilToInt(amount / 2.5f), 1, 3);
-                    for (var j = 0; j < chunks; j++)
-                    {
-                        var y = surface.Tops[i] + pixel * (j + 0.5f) * amount / chunks;
-                        SpawnChunk(new Vector2(x, y), side, pixel);
-                    }
-                    surface.Heights[i] = 0f;
+                    var y = surface.Tops[i] + pixel * (j + 0.5f) * amount / chunks;
+                    SpawnChunk(new Vector2(x, y), side + horizontalBias, pixel, impulse);
                 }
-
-                SetVerticesDirty();
-                return;
             }
         }
 
@@ -403,12 +464,13 @@ namespace LoveChronicle.Weather
             }
         }
 
-        private void SpawnChunk(Vector2 position, float side, float pixel)
+        private void SpawnChunk(Vector2 position, float side, float pixel, float impulse = 1f)
         {
             _chunks[_nextChunk] = new SnowChunk
             {
                 Position = position,
-                Velocity = new Vector2(side * Random.Range(45f, 100f), Random.Range(-14f, 15f)),
+                Velocity = new Vector2(side * Random.Range(45f, 100f) * impulse,
+                    Random.Range(-14f, 15f) + (impulse - 1f) * Random.Range(55f, 95f)),
                 Life = Random.Range(0.9f, 1.6f),
                 Size = pixel * Random.Range(1.1f, 1.9f)
             };

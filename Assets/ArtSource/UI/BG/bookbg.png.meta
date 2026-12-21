@@ -1,10 +1,10 @@
 fileFormatVersion: 2
-guid: a03682ebed0dcd94b8b24900a0c66952
+guid: 199b6a693e3677541a4f1e4d90c556eb
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: -3301317621121710002
-    second: bookbgwintermoon_0
+      213: 9173491524980440503
+    second: bookbg_0
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -113,7 +113,7 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: bookbgwintermoon_0
+      name: bookbg_0
       rect:
         serializedVersion: 2
         x: 0
@@ -128,8 +128,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: e488d4e5d1d5f22d0800000000000000
-      internalID: -3301317621121710002
+      spriteID: 7bdf38050f9ce4f70800000000000000
+      internalID: 9173491524980440503
       vertices: []
       indices: 
       edges: []
@@ -148,7 +148,7 @@ TextureImporter:
     spriteCustomMetadata:
       entries: []
     nameFileIdTable:
-      bookbgwintermoon_0: -3301317621121710002
+      bookbg_0: 9173491524980440503
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 

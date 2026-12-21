@@ -9,6 +9,9 @@ Shader "LoveChronicle/UI/MainWeather"
         _WeatherTime ("Time", Float) = 0
         _Celestial ("Sun and Moon Position", Vector) = (0.89,0.925,0,0)
         _CelestialSize ("Sun and Moon Size", Vector) = (0.102,0.117,0,0)
+        [HideInInspector] _SrcBlend ("Source Blend", Float) = 1
+        [HideInInspector] _DstBlend ("Destination Blend", Float) = 10
+        [HideInInspector] _RenderToTexture ("Render To Texture", Float) = 0
         [HideInInspector] _SkyTexture ("Background Sprite", 2D) = "white" {}
         [HideInInspector] _SkyUvRect ("Background Sprite UV", Vector) = (0,0,1,1)
         [HideInInspector] _SkyUvTransform ("Background UV Transform", Vector) = (1,1,0,0)
@@ -25,7 +28,7 @@ Shader "LoveChronicle/UI/MainWeather"
         Cull Off
         ZWrite Off
         ZTest [unity_GUIZTestMode]
-        Blend One OneMinusSrcAlpha
+        Blend [_SrcBlend] [_DstBlend]
 
         Pass
         {
@@ -44,6 +47,7 @@ Shader "LoveChronicle/UI/MainWeather"
             float _WeatherTime;
             float4 _Celestial;
             float4 _CelestialSize;
+            float _RenderToTexture;
             sampler2D _SkyTexture;
             float4 _SkyUvRect;
             float4 _SkyUvTransform;
@@ -58,7 +62,7 @@ Shader "LoveChronicle/UI/MainWeather"
                 v2f o;
                 o.vertex = UnityObjectToClipPos(v.vertex);
                 o.uv = v.uv;
-                o.color = v.color;
+                o.color = _RenderToTexture > 0.5 ? half4(1,1,1,1) : v.color;
                 return o;
             }
 

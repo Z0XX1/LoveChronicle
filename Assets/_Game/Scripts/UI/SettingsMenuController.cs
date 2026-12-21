@@ -63,9 +63,6 @@ namespace LoveChronicle.UI
         private Vector2 _lastSafeAreaSize;
         private Coroutine _fadeRoutine;
         private bool _openRequested;
-#if UNITY_ANDROID || UNITY_IOS
-        private int? _previousTargetFrameRate;
-#endif
         private Image _musicToggle;
         private Image _soundsToggle;
         private TMP_Text _musicToggleLabel;
@@ -116,13 +113,6 @@ namespace LoveChronicle.UI
             if (_overlay != null && !_openRequested)
             {
                 _openRequested = true;
-#if UNITY_ANDROID || UNITY_IOS
-                if (!_previousTargetFrameRate.HasValue && Application.targetFrameRate < 60)
-                {
-                    _previousTargetFrameRate = Application.targetFrameRate;
-                    Application.targetFrameRate = 60;
-                }
-#endif
                 _overlay.SetAsLastSibling();
                 _overlay.gameObject.SetActive(true);
                 _overlayGroup.blocksRaycasts = true;
@@ -214,13 +204,6 @@ namespace LoveChronicle.UI
             _overlayGroup.blocksRaycasts = false;
             _overlayGroup.interactable = false;
             _overlay.gameObject.SetActive(false);
-#if UNITY_ANDROID || UNITY_IOS
-            if (_previousTargetFrameRate.HasValue)
-            {
-                Application.targetFrameRate = _previousTargetFrameRate.Value;
-                _previousTargetFrameRate = null;
-            }
-#endif
         }
 
         private void LateUpdate()

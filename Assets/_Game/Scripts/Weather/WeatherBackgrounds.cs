@@ -28,7 +28,6 @@ namespace LoveChronicle.Weather
     public sealed class SeasonalBackgrounds
     {
         public Sprite mainDefault;
-        public Sprite bookDefault;
     }
 
     [Serializable]
@@ -39,8 +38,6 @@ namespace LoveChronicle.Weather
         public bool anyWeather = true;
         public WeatherKind weather;
         public Sprite mainBackground;
-        public Sprite bookBackground;
-        public bool bookAlreadyNight;
     }
 
     public static class WeatherBackgrounds
@@ -67,25 +64,16 @@ namespace LoveChronicle.Weather
             return new DateTime(year, month, day);
         }
 
-        public static void Resolve(SeasonalBackgrounds defaults, WeatherBackgroundVariant[] variants,
-            WeatherSeason season, WeatherKind weather, bool night, out Sprite main, out Sprite book)
+        public static Sprite Resolve(SeasonalBackgrounds defaults, WeatherBackgroundVariant[] variants,
+            WeatherSeason season, WeatherKind weather, bool night)
         {
-            Resolve(defaults, variants, season, weather, night, out main, out book, out _);
-        }
-
-        public static void Resolve(SeasonalBackgrounds defaults, WeatherBackgroundVariant[] variants,
-            WeatherSeason season, WeatherKind weather, bool night, out Sprite main, out Sprite book, out bool bookAlreadyNight)
-        {
-            main = defaults?.mainDefault;
-            book = defaults?.bookDefault;
-            bookAlreadyNight = false;
+            var main = defaults?.mainDefault;
             var mainPriority = 0;
-            var bookPriority = 0;
             var time = night ? WeatherTimeOfDay.Night : WeatherTimeOfDay.Day;
 
             if (variants == null)
             {
-                return;
+                return main;
             }
 
             foreach (var variant in variants)
@@ -104,13 +92,9 @@ namespace LoveChronicle.Weather
                     main = variant.mainBackground;
                     mainPriority = priority;
                 }
-                if (variant.bookBackground != null && priority >= bookPriority)
-                {
-                    book = variant.bookBackground;
-                    bookAlreadyNight = variant.bookAlreadyNight;
-                    bookPriority = priority;
-                }
             }
+
+            return main;
         }
     }
 }

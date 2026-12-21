@@ -29,7 +29,10 @@ namespace LoveChronicle.UI
         [SerializeField, Min(0f)] private float knockShakeDistance = 6f;
 
         private static readonly int BlurRadius = Shader.PropertyToID("_BlurRadius");
+        private static readonly int BakedBlur = Shader.PropertyToID("_BakedBlur");
+        private static readonly int BlurBlend = Shader.PropertyToID("_BlurBlend");
         private Material _blurMaterial;
+        private RenderTexture _blurTexture;
         private float _targetBlur;
         private Button _door;
         private Button _advance;
@@ -160,7 +163,8 @@ namespace LoveChronicle.UI
             exitButton.gameObject.SetActive(true);
             if (_blurMaterial != null)
             {
-                _blurMaterial.SetFloat(BlurRadius, 0f);
+                PrepareBackgroundBlur();
+                _blurMaterial.SetFloat(BlurBlend, 0f);
                 background.material = _blurMaterial;
             }
 
@@ -177,7 +181,7 @@ namespace LoveChronicle.UI
                 if (_blurMaterial != null)
                 {
                     var blurProgress = Mathf.SmoothStep(0f, 1f, Progress(elapsed, blurSeconds));
-                    _blurMaterial.SetFloat(BlurRadius, _targetBlur * blurProgress);
+                    _blurMaterial.SetFloat(BlurBlend, blurProgress);
                 }
 
                 elapsed += Time.unscaledDeltaTime;
@@ -189,7 +193,58 @@ namespace LoveChronicle.UI
             _windowGroup.alpha = 1f;
             if (_blurMaterial != null)
             {
-                _blurMaterial.SetFloat(BlurRadius, _targetBlur);
+                _blurMaterial.SetFloat(BlurBlend, 1f);
+                // Once the crossfade is complete only the precomputed image needs sampling.
+                _blurMaterial.DisableKeyword("BAKED_BACKGROUND_BLUR");
+                _blurMaterial.EnableKeyword("STATIC_BAKED_BACKGROUND");
+            }
+        }
+
+        private void PrepareBackgroundBlur()
+        {
+            if (_blurTexture != null && _blurTexture.IsCreated())
+            {
+                return;
+            }
+
+            // The shop is static. Evaluate the blur once at the size of its source texture.
+            var source = background.sprite.texture;
+            if (_blurTexture == null)
+            {
+                _blurTexture = new RenderTexture(source.width, source.height, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.Linear)
+                {
+                    name = "Storefront Blur",
+                    filterMode = FilterMode.Bilinear,
+                    wrapMode = TextureWrapMode.Clamp,
+                    useMipMap = false,
+                    autoGenerateMips = false
+                };
+            }
+            _blurTexture.Create();
+            var wasStatic = _blurMaterial.IsKeywordEnabled("STATIC_BAKED_BACKGROUND");
+            _blurMaterial.SetFloat(BlurRadius, _targetBlur);
+            _blurMaterial.SetFloat("_RenderToTexture", 1f);
+            _blurMaterial.DisableKeyword("BAKED_BACKGROUND_BLUR");
+            _blurMaterial.DisableKeyword("STATIC_BAKED_BACKGROUND");
+            var previous = RenderTexture.active;
+            var previousSrgbWrite = GL.sRGBWrite;
+            GL.sRGBWrite = false;
+            RenderTexture.active = _blurTexture;
+            GL.Clear(false, true, Color.clear);
+            RenderTexture.active = previous;
+            Graphics.Blit(source, _blurTexture, _blurMaterial, 0);
+            GL.sRGBWrite = previousSrgbWrite;
+            RenderTexture.active = previous;
+            _blurMaterial.SetFloat("_RenderToTexture", 0f);
+            _blurMaterial.SetTexture(BakedBlur, _blurTexture);
+            _blurMaterial.EnableKeyword(wasStatic ? "STATIC_BAKED_BACKGROUND" : "BAKED_BACKGROUND_BLUR");
+        }
+
+        private void OnApplicationPause(bool paused)
+        {
+            if (!paused && _blurTexture != null && !_blurTexture.IsCreated())
+            {
+                PrepareBackgroundBlur();
             }
         }
 
@@ -386,6 +441,11 @@ namespace LoveChronicle.UI
 
         private void OnDestroy()
         {
+            if (_blurTexture != null)
+            {
+                _blurTexture.Release();
+                Destroy(_blurTexture);
+            }
             if (_blurMaterial != null)
             {
                 Destroy(_blurMaterial);

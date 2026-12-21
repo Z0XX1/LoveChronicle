@@ -36,10 +36,11 @@ namespace LoveChronicle.UI
         public void OnBeginDrag(PointerEventData eventData)
         {
             var movement = eventData.position - eventData.pressPosition;
-            _isForwardingDrag = Mathf.Abs(movement.x) > Mathf.Abs(movement.y) && CanStartDrag(eventData);
+            _isForwardingDrag = movement.x < 0f && Mathf.Abs(movement.x) > Mathf.Abs(movement.y) && CanStartDrag(eventData);
             if (_isForwardingDrag)
             {
-                slider?.OnBeginDrag(eventData);
+                slider.OnBeginDrag(eventData);
+                eventData.eligibleForClick = false;
             }
         }
 
