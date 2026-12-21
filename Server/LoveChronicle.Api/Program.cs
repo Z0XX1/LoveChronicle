@@ -89,6 +89,22 @@ app.MapPost("/api/v1/calendar/sync", async (
         return Results.BadRequest(new { success = false, error = secretValidation.Error });
     }
 
+    ValidatedWelcomeDialogue? welcomeDialogue = null;
+    if (request.WelcomeDialogue is not null &&
+        (!string.IsNullOrEmpty(request.WelcomeDialogue.Outcome) ||
+         !string.IsNullOrEmpty(request.WelcomeDialogue.CompletedAtUtc)))
+    {
+        var progress = request.WelcomeDialogue;
+        if (progress.Outcome is not ("welcomed" or "offended") ||
+            !DateTimeOffset.TryParse(progress.CompletedAtUtc, CultureInfo.InvariantCulture,
+                DateTimeStyles.RoundtripKind, out var completedAt))
+        {
+            return Results.BadRequest(new { success = false, error = "Invalid welcome dialogue progress." });
+        }
+
+        welcomeDialogue = new ValidatedWelcomeDialogue(progress.Outcome, completedAt);
+    }
+
     if (enforceDeviceAccess && !await repo.IsDeviceAuthorizedForProfileAsync(
             request.DeviceId.Trim(),
             request.ProfileId.Trim(),
@@ -103,6 +119,7 @@ app.MapPost("/api/v1/calendar/sync", async (
         Math.Clamp(request.InitialRemainingDays, 0, 10000),
         validation.CheckIns,
         secretValidation.SecretUnlocks,
+        welcomeDialogue,
         cancellationToken);
     return Results.Ok(response);
 });
@@ -119,6 +136,7 @@ app.MapGet("/api/v1/calendar/{profileId}", async (
 
     var state = await repo.GetOrCreateStateAsync(profileId, 365, cancellationToken);
     var secrets = await repo.GetSecretsAsync(profileId, cancellationToken);
+    var welcomeDialogue = await repo.GetWelcomeDialogueAsync(profileId, cancellationToken);
     return Results.Ok(new CalendarSyncResponse(
         true,
         state.ProfileId,
@@ -128,7 +146,8 @@ app.MapGet("/api/v1/calendar/{profileId}", async (
         DateTimeOffset.UtcNow.ToString("O"),
         Array.Empty<string>(),
         secrets,
-        Array.Empty<string>()));
+        Array.Empty<string>(),
+        welcomeDialogue));
 });
 
 app.MapPost("/api/v1/diary/sync", async (

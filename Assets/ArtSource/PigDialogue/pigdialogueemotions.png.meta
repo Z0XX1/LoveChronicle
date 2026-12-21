@@ -38,6 +38,18 @@ TextureImporter:
   - first:
       213: -3130586114975069511
     second: pigdialogueemotions_11
+  - first:
+      213: 2354206657893356816
+    second: pigdialogueemotions_12
+  - first:
+      213: -1998250092138378103
+    second: pigdialogueemotions_13
+  - first:
+      213: 7085285441965859794
+    second: pigdialogueemotions_14
+  - first:
+      213: -2441958410568621497
+    second: pigdialogueemotions_15
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -149,7 +161,7 @@ TextureImporter:
       name: pigdialogueemotions_0
       rect:
         serializedVersion: 2
-        x: 7
+        x: 12
         y: 0
         width: 50
         height: 68
@@ -171,7 +183,7 @@ TextureImporter:
       name: pigdialogueemotions_1
       rect:
         serializedVersion: 2
-        x: 71
+        x: 81
         y: 0
         width: 50
         height: 68
@@ -193,7 +205,7 @@ TextureImporter:
       name: pigdialogueemotions_2
       rect:
         serializedVersion: 2
-        x: 135
+        x: 150
         y: 0
         width: 50
         height: 68
@@ -215,7 +227,7 @@ TextureImporter:
       name: pigdialogueemotions_3
       rect:
         serializedVersion: 2
-        x: 199
+        x: 219
         y: 0
         width: 50
         height: 68
@@ -237,7 +249,7 @@ TextureImporter:
       name: pigdialogueemotions_4
       rect:
         serializedVersion: 2
-        x: 263
+        x: 288
         y: 0
         width: 50
         height: 68
@@ -259,7 +271,7 @@ TextureImporter:
       name: pigdialogueemotions_5
       rect:
         serializedVersion: 2
-        x: 327
+        x: 357
         y: 0
         width: 50
         height: 68
@@ -281,7 +293,7 @@ TextureImporter:
       name: pigdialogueemotions_6
       rect:
         serializedVersion: 2
-        x: 391
+        x: 426
         y: 0
         width: 50
         height: 68
@@ -303,10 +315,10 @@ TextureImporter:
       name: pigdialogueemotions_7
       rect:
         serializedVersion: 2
-        x: 447
-        y: 11
-        width: 14
-        height: 13
+        x: 495
+        y: 0
+        width: 50
+        height: 68
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -325,9 +337,9 @@ TextureImporter:
       name: pigdialogueemotions_8
       rect:
         serializedVersion: 2
-        x: 455
+        x: 557
         y: 0
-        width: 50
+        width: 64
         height: 68
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
@@ -347,10 +359,10 @@ TextureImporter:
       name: pigdialogueemotions_9
       rect:
         serializedVersion: 2
-        x: 499
-        y: 11
-        width: 14
-        height: 13
+        x: 633
+        y: 0
+        width: 50
+        height: 68
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -369,9 +381,9 @@ TextureImporter:
       name: pigdialogueemotions_10
       rect:
         serializedVersion: 2
-        x: 519
+        x: 703
         y: 0
-        width: 50
+        width: 49
         height: 68
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
@@ -388,10 +400,32 @@ TextureImporter:
       edges: []
       weights: []
     - serializedVersion: 2
-      name: pigdialogueemotions_11
+      name: pigdialogueemotions_12
       rect:
         serializedVersion: 2
-        x: 583
+        x: 758
+        y: 0
+        width: 64
+        height: 68
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 015d7937b72dba020800000000000000
+      internalID: 2354206657893356816
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: pigdialogueemotions_13
+      rect:
+        serializedVersion: 2
+        x: 840
         y: 0
         width: 50
         height: 68
@@ -403,8 +437,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: 9ba0426d38ced84d0800000000000000
-      internalID: -3130586114975069511
+      spriteID: 98c43bdd02ac444e0800000000000000
+      internalID: -1998250092138378103
       vertices: []
       indices: 
       edges: []
@@ -413,7 +447,7 @@ TextureImporter:
     customData: 
     physicsShape: []
     bones: []
-    spriteID: 0dc28866eae2e1e4ab7b237a8778b160
+    spriteID: 24ca1d17249c6854180d01cf8f153818
     internalID: 0
     vertices: []
     indices: 
@@ -427,6 +461,10 @@ TextureImporter:
       pigdialogueemotions_1: -7617424337759875287
       pigdialogueemotions_10: -2693518917672616665
       pigdialogueemotions_11: -3130586114975069511
+      pigdialogueemotions_12: 2354206657893356816
+      pigdialogueemotions_13: -1998250092138378103
+      pigdialogueemotions_14: 7085285441965859794
+      pigdialogueemotions_15: -2441958410568621497
       pigdialogueemotions_2: 1345866353618871243
       pigdialogueemotions_3: -2195229214254309465
       pigdialogueemotions_4: 8824806426992499726

@@ -37,7 +37,8 @@ public sealed record CalendarSyncRequest(
     int InitialRemainingDays,
     long ClientRevision,
     List<PendingCheckInRequest>? PendingCheckIns,
-    List<PendingSecretUnlockRequest>? PendingSecretUnlocks);
+    List<PendingSecretUnlockRequest>? PendingSecretUnlocks,
+    WelcomeDialogueProgress? WelcomeDialogue = null);
 
 public sealed record CalendarSyncResponse(
     bool Success,
@@ -48,7 +49,12 @@ public sealed record CalendarSyncResponse(
     string ServerUtc,
     IReadOnlyCollection<string> AcknowledgedEventIds,
     IReadOnlyCollection<SecretProgress> Secrets,
-    IReadOnlyCollection<string> AcknowledgedSecretEventIds);
+    IReadOnlyCollection<string> AcknowledgedSecretEventIds,
+    WelcomeDialogueProgress? WelcomeDialogue = null);
+
+public sealed record WelcomeDialogueProgress(string Outcome, string CompletedAtUtc);
+
+public sealed record ValidatedWelcomeDialogue(string Outcome, DateTimeOffset CompletedAtUtc);
 
 public sealed record SecretProgress(
     string SecretId,

@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using LoveChronicle.Audio;
 using LoveChronicle.Identity;
 using TMPro;
@@ -89,7 +90,7 @@ namespace LoveChronicle.Loading
         [SerializeField] private float regularStepSeconds = 0.18f;
         [SerializeField] private float sixtySevenHoldSeconds = 1.25f;
         [SerializeField] private float ninetyNineHoldSeconds = 1.55f;
-        [SerializeField] private Vector2 regularMessageChangeRangeSeconds = new Vector2(1.6f, 3.2f);
+        [SerializeField] private Vector2 regularMessageChangeRangeSeconds = new Vector2(2f, 3.2f);
 
         [Header("Transition")]
         [SerializeField] private float loadingContentFadeSeconds = 0.75f;
@@ -188,6 +189,7 @@ namespace LoveChronicle.Loading
 
             _mainSceneLoad.allowSceneActivation = false;
             var isFirstLaunch = ShouldRunFirstLaunch();
+            var remainingMessages = isFirstLaunch ? null : CreateRegularMessagePool();
 
             if (percentageText != null)
             {
@@ -201,7 +203,7 @@ namespace LoveChronicle.Loading
             }
             else
             {
-                SetMessage(RandomRegularLoadingMessage());
+                SetMessage(TakeRandomRegularMessage(remainingMessages));
             }
 
             yield return FadeInLoadingInterface();
@@ -213,7 +215,7 @@ namespace LoveChronicle.Loading
             }
             else
             {
-                yield return RunRegularLoadingSequence();
+                yield return RunRegularLoadingSequence(remainingMessages);
             }
 
             yield return ActivateMainScene();
@@ -405,11 +407,11 @@ namespace LoveChronicle.Loading
             yield return new WaitForSecondsRealtime(Mathf.Max(0.1f, durationSeconds));
         }
 
-        private IEnumerator RunRegularLoadingSequence()
+        private IEnumerator RunRegularLoadingSequence(List<string> remainingMessages)
         {
-            if (regularLoadingMessages != null && regularLoadingMessages.Length > 0)
+            if (remainingMessages.Count > 0)
             {
-                _messageShuffle = StartCoroutine(ShuffleRegularMessages());
+                _messageShuffle = StartCoroutine(ShuffleRegularMessages(remainingMessages));
             }
 
             var steps = regularProgressSteps ?? Array.Empty<int>();
@@ -773,26 +775,45 @@ namespace LoveChronicle.Loading
             }
         }
 
-        private IEnumerator ShuffleRegularMessages()
+        private IEnumerator ShuffleRegularMessages(List<string> remainingMessages)
         {
-            while (true)
+            var minimum = Mathf.Max(0.2f, regularMessageChangeRangeSeconds.x);
+            var maximum = Mathf.Max(minimum, regularMessageChangeRangeSeconds.y);
+            while (remainingMessages.Count > 0)
             {
-                SetMessage(RandomRegularLoadingMessage());
-
-                var minimum = Mathf.Max(0.2f, regularMessageChangeRangeSeconds.x);
-                var maximum = Mathf.Max(minimum, regularMessageChangeRangeSeconds.y);
                 yield return new WaitForSecondsRealtime(UnityEngine.Random.Range(minimum, maximum));
+                SetMessage(TakeRandomRegularMessage(remainingMessages));
             }
+
+            _messageShuffle = null;
         }
 
-        private string RandomRegularLoadingMessage()
+        private List<string> CreateRegularMessagePool()
         {
-            if (regularLoadingMessages == null || regularLoadingMessages.Length == 0)
+            var messages = new List<string>();
+            var seen = new HashSet<string>(StringComparer.Ordinal);
+            foreach (var message in regularLoadingMessages ?? Array.Empty<string>())
+            {
+                if (!string.IsNullOrWhiteSpace(message) && seen.Add(message.Trim()))
+                {
+                    messages.Add(message);
+                }
+            }
+
+            return messages;
+        }
+
+        private static string TakeRandomRegularMessage(List<string> remainingMessages)
+        {
+            if (remainingMessages.Count == 0)
             {
                 return string.Empty;
             }
 
-            return regularLoadingMessages[UnityEngine.Random.Range(0, regularLoadingMessages.Length)];
+            var index = UnityEngine.Random.Range(0, remainingMessages.Count);
+            var message = remainingMessages[index];
+            remainingMessages.RemoveAt(index);
+            return message;
         }
 
         private IEnumerator FadeInLoadingInterface()

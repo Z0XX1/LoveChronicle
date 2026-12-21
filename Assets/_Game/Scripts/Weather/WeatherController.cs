@@ -21,6 +21,7 @@ namespace LoveChronicle.Weather
         private const string WeatherModeKey = "LoveChronicle.Environment.Weather.v1";
         private const string TimeOfDayModeKey = "LoveChronicle.Environment.TimeOfDay.v1";
         private const string SeasonModeKey = "LoveChronicle.Environment.Season.v1";
+        private const string SnowPhysicsKey = "LoveChronicle.Environment.SnowPhysicsEnabled.v1";
 
         [Header("Weather")]
         [SerializeField] private RawImage weatherOverlay;
@@ -137,6 +138,8 @@ namespace LoveChronicle.Weather
         public WeatherTimeOfDay TimeOfDayMode => _timeOfDayMode;
         public WeatherSeasonMode SeasonMode => _seasonOverride ?? seasonMode;
         public WeatherSeason CurrentSeason => _season;
+        public bool SnowPhysicsEnabled { get; private set; } = true;
+        public RectTransform SnowLayer => _snow != null ? _snow.rectTransform : null;
 
         public string StatusText
         {
@@ -170,6 +173,7 @@ namespace LoveChronicle.Weather
         private void Awake()
         {
             LoadEnvironmentPreferences();
+            SnowPhysicsEnabled = PlayerPrefs.GetInt(SnowPhysicsKey, 1) != 0;
             LoadCachedWeather();
             _season = GetSeason();
             if (skyBackground != null)
@@ -297,6 +301,19 @@ namespace LoveChronicle.Weather
         public void SetSeasonMode(WeatherSeasonMode mode)
         {
             ApplyEnvironmentPreferences(_manualWeather, _timeOfDayMode, mode);
+        }
+
+        public void SetSnowPhysicsEnabled(bool enabled)
+        {
+            if (SnowPhysicsEnabled == enabled)
+            {
+                return;
+            }
+
+            SnowPhysicsEnabled = enabled;
+            PlayerPrefs.SetInt(SnowPhysicsKey, enabled ? 1 : 0);
+            PlayerPrefs.Save();
+            _snow?.SetPhysicsEnabled(enabled);
         }
 
         private static void LoadEnvironmentPreferences()
@@ -441,10 +458,11 @@ namespace LoveChronicle.Weather
             _moon = CreateCelestialImage("Moon", celestial, moonSprite, celestialPosition, moonSize);
 
             var snow = CreateLayer("Snowflakes", parent);
-            snow.SetSiblingIndex(celestial.GetSiblingIndex() + 1);
             _snow = snow.gameObject.AddComponent<WeatherSnowGraphic>();
             _snow.raycastTarget = false;
             _snow.maskable = false;
+            _snow.SetButtonSurfaces(GetComponentsInChildren<Button>(true));
+            _snow.SetPhysicsEnabled(SnowPhysicsEnabled);
 
             if (foregroundShader != null)
             {

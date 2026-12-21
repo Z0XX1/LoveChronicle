@@ -356,6 +356,10 @@ namespace LoveChronicle.Editor
             importer.wrapMode = TextureWrapMode.Clamp;
             importer.alphaIsTransparency = true;
             importer.textureCompression = TextureImporterCompression.Uncompressed;
+            if (path == ButtonNormalPath || path == ButtonPressedPath)
+            {
+                importer.isReadable = true;
+            }
 
             var androidSettings = importer.GetPlatformTextureSettings("Android");
             androidSettings.name = "Android";

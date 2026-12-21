@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using LoveChronicle.Identity;
+using LoveChronicle.UI;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -26,6 +27,7 @@ namespace LoveChronicle.Calendar
         [SerializeField] private TMP_Text dailyStatusText;
         [SerializeField] private TMP_Text syncStatusText;
         [SerializeField] private Button checkInButton;
+        [SerializeField] private LeftPageSlider pageSlider;
 
         [Header("Number slot animation")]
         [SerializeField] private float slotDigitChangeSeconds = 0.09f;
@@ -41,7 +43,8 @@ namespace LoveChronicle.Calendar
         private CalendarApiClient _apiClient;
         private bool _syncInProgress;
         private bool _syncRequestedWhileBusy;
-        private string _lastRenderedLocalDate;
+        private DateTimeOffset _nextDayResetUtc;
+        private float _nextDayCheckAt;
         private string _lastSyncError;
         private Coroutine _numberAnimation;
         private Coroutine _slotAnimation;
@@ -49,6 +52,11 @@ namespace LoveChronicle.Calendar
         private bool _slotStopping;
         private char[] _slotDigits = Array.Empty<char>();
         private float[] _slotPhases = Array.Empty<float>();
+        private char[] _slotTextBuffer = Array.Empty<char>();
+        private bool _slotTextDirty;
+        private CalendarSlotMesh _mainSlotMesh;
+        private CalendarSlotMesh _shadowSlotMesh;
+        private string _displayedDays;
         private Vector3 _remainingDaysBaseScale = Vector3.one;
         private Vector3 _remainingDaysShadowBaseScale = Vector3.one;
         private Vector2 _remainingDaysBasePosition;
@@ -59,6 +67,10 @@ namespace LoveChronicle.Calendar
         public string ApiBaseUrl => apiBaseUrl;
         public float SyncIntervalSeconds => syncIntervalSeconds;
         public int RequestTimeoutSeconds => requestTimeoutSeconds;
+
+        private const string FixedWidthPrefix = "<mspace=0.5721em>";
+        private const string FixedWidthSuffix = "</mspace>";
+        private bool IsCalendarHidden => pageSlider != null && pageSlider.IsOpen;
 
         private void Awake()
         {
@@ -182,6 +194,10 @@ namespace LoveChronicle.Calendar
 
         private void Start()
         {
+            if (pageSlider == null)
+            {
+                pageSlider = FindFirstObjectByType<LeftPageSlider>();
+            }
             StartSlotMachine();
             RequestSynchronization();
             StartCoroutine(SynchronizationLoop());
@@ -189,10 +205,16 @@ namespace LoveChronicle.Calendar
 
         private void Update()
         {
-            var currentDate = TodayString();
-            if (!string.Equals(currentDate, _lastRenderedLocalDate, StringComparison.Ordinal))
+            if (Time.unscaledTime < _nextDayCheckAt)
             {
-                Render();
+                return;
+            }
+
+            _nextDayCheckAt = Time.unscaledTime + 1f;
+            var now = DateTimeOffset.UtcNow;
+            if (now >= _nextDayResetUtc || now < _nextDayResetUtc.AddDays(-1))
+            {
+                Render(now);
             }
         }
 
@@ -216,6 +238,8 @@ namespace LoveChronicle.Calendar
 
         private void OnDestroy()
         {
+            _mainSlotMesh?.Dispose();
+            _shadowSlotMesh?.Dispose();
             if (checkInButton != null)
             {
                 checkInButton.onClick.RemoveListener(CheckInToday);
@@ -339,7 +363,8 @@ namespace LoveChronicle.Calendar
                 initialRemainingDays = initialRemainingDays,
                 clientRevision = _state.serverRevision,
                 pendingCheckIns = new List<PendingCalendarCheckIn>(_state.pendingCheckIns),
-                pendingSecretUnlocks = new List<PendingSecretUnlock>(_state.pendingSecretUnlocks)
+                pendingSecretUnlocks = new List<PendingSecretUnlock>(_state.pendingSecretUnlocks),
+                welcomeDialogue = DialogueProgress.ReplayWelcomeInEditor ? null : DialogueProgress.Load(_state.profileId)
             };
 
             CalendarSyncResult result = null;
@@ -382,6 +407,7 @@ namespace LoveChronicle.Calendar
                 item != null && acknowledgedSecrets.Contains(item.eventId));
 
             ApplyServerSecrets(response.secrets ?? Array.Empty<SecretProgress>());
+            DialogueProgress.ApplyServerProgress(response.welcomeDialogue, _state.profileId);
             _state.remainingDays = Mathf.Max(0, response.remainingDays);
             _state.serverRevision = Math.Max(0, response.revision);
 
@@ -439,14 +465,20 @@ namespace LoveChronicle.Calendar
 
         private void Render()
         {
+            Render(DateTimeOffset.UtcNow);
+        }
+
+        private void Render(DateTimeOffset now)
+        {
             if (_state == null)
             {
                 return;
             }
 
-            var today = TodayString();
+            var today = GameDayClock.GetDayId(now);
             var alreadyMarkedToday = string.Equals(_state.lastMarkedLocalDate, today, StringComparison.Ordinal);
-            _lastRenderedLocalDate = today;
+            _nextDayResetUtc = GameDayClock.GetNextResetUtc(now);
+            _nextDayCheckAt = Time.unscaledTime + 1f;
 
             if (titleText != null)
             {
@@ -549,8 +581,14 @@ namespace LoveChronicle.Calendar
 
             _slotRolling = true;
             _slotStopping = false;
+            _displayedDays = null;
             SetNumberScale(1f);
             SetNumberVerticalOffset(0f);
+            _mainSlotMesh ??= new CalendarSlotMesh(remainingDaysText);
+            if (remainingDaysShadowText != null)
+            {
+                _shadowSlotMesh ??= new CalendarSlotMesh(remainingDaysShadowText);
+            }
             InitializeSlotReels(Mathf.Max(1, _state.remainingDays.ToString(CultureInfo.InvariantCulture).Length));
             _slotAnimation = StartCoroutine(RollSlotMachine());
         }
@@ -559,8 +597,11 @@ namespace LoveChronicle.Calendar
         {
             while (_slotRolling && !_slotStopping)
             {
-                AdvanceSlotReels(Time.unscaledDeltaTime, null);
-                RenderSlotReels(null);
+                if (!IsCalendarHidden)
+                {
+                    AdvanceSlotReels(Time.unscaledDeltaTime, null);
+                    RenderSlotReels(null);
+                }
                 yield return null;
             }
         }
@@ -614,25 +655,44 @@ namespace LoveChronicle.Calendar
                 var elapsed = 0f;
                 while (elapsed < slotDigitStopSeconds)
                 {
+                    if (IsCalendarHidden)
+                    {
+                        yield return null;
+                        continue;
+                    }
                     elapsed += Time.unscaledDeltaTime;
                     AdvanceSlotReels(Time.unscaledDeltaTime, lockedDigits);
                     RenderSlotReels(lockedDigits);
                     yield return null;
                 }
 
-                _slotDigits[digitIndex] = targetValue[digitIndex];
+                if (_slotDigits[digitIndex] != targetValue[digitIndex])
+                {
+                    _slotDigits[digitIndex] = targetValue[digitIndex];
+                    _slotTextDirty = true;
+                }
                 yield return LandSlotDigit(digitIndex, lockedDigits);
                 lockedDigits[digitIndex] = true;
                 yield return BounceSlotDigit(digitIndex, lockedDigits);
             }
 
-            _slotDigits = targetValue.ToCharArray();
-            RenderSlotReels(lockedDigits);
+            while (IsCalendarHidden)
+            {
+                yield return null;
+            }
+
+            _mainSlotMesh?.Stop();
+            _shadowSlotMesh?.Stop();
             SetDisplayedDays(targetValue);
 
-            if (slotCelebrationDelaySeconds > 0f)
+            var celebrationDelay = 0f;
+            while (celebrationDelay < slotCelebrationDelaySeconds || IsCalendarHidden)
             {
-                yield return new WaitForSecondsRealtime(slotCelebrationDelaySeconds);
+                if (!IsCalendarHidden)
+                {
+                    celebrationDelay += Time.unscaledDeltaTime;
+                }
+                yield return null;
             }
 
             yield return PlayNumberCelebration();
@@ -649,6 +709,11 @@ namespace LoveChronicle.Calendar
             var elapsed = 0f;
             while (elapsed < landingSeconds)
             {
+                if (IsCalendarHidden)
+                {
+                    yield return null;
+                    continue;
+                }
                 elapsed += Time.unscaledDeltaTime;
                 AdvanceSlotReels(Time.unscaledDeltaTime, lockedDigits, digitIndex);
                 RenderSlotReels(
@@ -666,6 +731,11 @@ namespace LoveChronicle.Calendar
             var elapsed = 0f;
             while (elapsed < slotBounceSeconds)
             {
+                if (IsCalendarHidden)
+                {
+                    yield return null;
+                    continue;
+                }
                 elapsed += Time.unscaledDeltaTime;
                 AdvanceSlotReels(Time.unscaledDeltaTime, lockedDigits);
                 RenderSlotReels(
@@ -683,8 +753,15 @@ namespace LoveChronicle.Calendar
         private void InitializeSlotReels(int digitCount)
         {
             digitCount = Mathf.Max(1, digitCount);
-            _slotDigits = new char[digitCount];
-            _slotPhases = new float[digitCount];
+            if (_slotDigits.Length != digitCount)
+            {
+                _slotDigits = new char[digitCount];
+                _slotPhases = new float[digitCount];
+                _slotTextBuffer = new char[FixedWidthPrefix.Length + digitCount * 3 + 2 + FixedWidthSuffix.Length];
+                FixedWidthPrefix.CopyTo(0, _slotTextBuffer, 0, FixedWidthPrefix.Length);
+                FixedWidthSuffix.CopyTo(0, _slotTextBuffer, _slotTextBuffer.Length - FixedWidthSuffix.Length, FixedWidthSuffix.Length);
+            }
+            _slotTextDirty = true;
             for (var index = 0; index < digitCount; index++)
             {
                 _slotDigits[index] = RandomDigit();
@@ -706,6 +783,7 @@ namespace LoveChronicle.Calendar
                 {
                     _slotPhases[index] -= 1f;
                     _slotDigits[index] = NextDigit(_slotDigits[index]);
+                    _slotTextDirty = true;
                 }
             }
         }
@@ -717,195 +795,35 @@ namespace LoveChronicle.Calendar
             int bouncingDigit = -1,
             float bounceProgress = 1f)
         {
-            if (_slotDigits == null || _slotDigits.Length == 0)
+            if (IsCalendarHidden || _slotDigits.Length == 0)
             {
                 return;
             }
 
-            SetDisplayedDays(BuildSlotStrip());
-            ApplySlotDigitTransforms(
-                remainingDaysText,
-                lockedDigits,
-                landingDigit,
-                landingProgress,
-                bouncingDigit,
-                bounceProgress);
-            ApplySlotDigitTransforms(
-                remainingDaysShadowText,
-                lockedDigits,
-                landingDigit,
-                landingProgress,
-                bouncingDigit,
-                bounceProgress);
-        }
-
-        private void ApplySlotDigitTransforms(
-            TMP_Text text,
-            bool[] lockedDigits,
-            int landingDigit,
-            float landingProgress,
-            int bouncingDigit,
-            float bounceProgress)
-        {
-            if (text == null)
+            if (_slotTextDirty)
             {
-                return;
+                UpdateSlotTextBuffer();
             }
 
-            text.ForceMeshUpdate();
-            var textInfo = text.textInfo;
-            var visibleCharacter = 0;
-            var digitCount = _slotDigits.Length;
-            var baseCenterY = GetSlotBaseCenterY(textInfo, digitCount);
-            var rowSpacing = Mathf.Min(text.fontSize * 0.72f, text.rectTransform.rect.height * 0.68f);
-            for (var characterIndex = 0; characterIndex < textInfo.characterCount; characterIndex++)
-            {
-                var character = textInfo.characterInfo[characterIndex];
-                if (!character.isVisible)
-                {
-                    continue;
-                }
-
-                var stripRow = visibleCharacter / digitCount;
-                var logicalDigit = visibleCharacter % digitCount;
-                if (logicalDigit >= _slotDigits.Length)
-                {
-                    break;
-                }
-
-                var locked = lockedDigits != null &&
-                             logicalDigit < lockedDigits.Length &&
-                             lockedDigits[logicalDigit];
-                var phase = locked || logicalDigit >= _slotPhases.Length
-                    ? 0f
-                    : _slotPhases[logicalDigit];
-                var groupOffsetY = -phase * rowSpacing;
-                var scale = 1f;
-                if (logicalDigit == landingDigit)
-                {
-                    var eased = Mathf.SmoothStep(0f, 1f, landingProgress);
-                    groupOffsetY = Mathf.Lerp(rowSpacing, 0f, eased);
-                }
-                else if (logicalDigit == bouncingDigit)
-                {
-                    var progress = Mathf.Clamp01(bounceProgress);
-                    var bounce = Mathf.Sin(progress * Mathf.PI * 3f) * (1f - progress);
-                    groupOffsetY = bounce * 9f;
-                }
-
-                var rowOffsetY = stripRow == 0
-                    ? rowSpacing
-                    : stripRow == 1
-                        ? 0f
-                        : -rowSpacing;
-                var characterCenter = GetCharacterCenter(textInfo, character);
-                var desiredCenter = new Vector3(
-                    characterCenter.x,
-                    baseCenterY + rowOffsetY + groupOffsetY,
-                    characterCenter.z);
-                var offset = desiredCenter - characterCenter;
-                TransformTextCharacter(textInfo, character, offset, scale);
-                if (stripRow != 1)
-                {
-                    var neighbourAlpha = 1f;
-                    if (locked)
-                    {
-                        neighbourAlpha = 0f;
-                    }
-                    else if (logicalDigit == landingDigit)
-                    {
-                        var fadeProgress = Mathf.Clamp01((landingProgress - 0.2f) / 0.8f);
-                        neighbourAlpha = 1f - Mathf.SmoothStep(0f, 1f, fadeProgress);
-                    }
-
-                    SetCharacterAlpha(textInfo, character, neighbourAlpha);
-                }
-
-                visibleCharacter++;
-            }
-
-            for (var meshIndex = 0; meshIndex < textInfo.meshInfo.Length; meshIndex++)
-            {
-                textInfo.meshInfo[meshIndex].mesh.vertices = textInfo.meshInfo[meshIndex].vertices;
-                textInfo.meshInfo[meshIndex].mesh.colors32 = textInfo.meshInfo[meshIndex].colors32;
-                text.UpdateGeometry(textInfo.meshInfo[meshIndex].mesh, meshIndex);
-            }
+            _mainSlotMesh?.Render(_slotTextBuffer, _slotTextDirty, _slotPhases, lockedDigits,
+                landingDigit, landingProgress, bouncingDigit, bounceProgress);
+            _shadowSlotMesh?.Render(_slotTextBuffer, _slotTextDirty, _slotPhases, lockedDigits,
+                landingDigit, landingProgress, bouncingDigit, bounceProgress);
+            _slotTextDirty = false;
         }
 
-        private static void TransformTextCharacter(
-            TMP_TextInfo textInfo,
-            TMP_CharacterInfo character,
-            Vector3 offset,
-            float scale)
-        {
-            var materialIndex = character.materialReferenceIndex;
-            var vertexIndex = character.vertexIndex;
-            var vertices = textInfo.meshInfo[materialIndex].vertices;
-            var center = (vertices[vertexIndex] + vertices[vertexIndex + 2]) * 0.5f;
-            for (var corner = 0; corner < 4; corner++)
-            {
-                var index = vertexIndex + corner;
-                vertices[index] = center + (vertices[index] - center) * scale + offset;
-            }
-        }
-
-        private static Vector3 GetCharacterCenter(TMP_TextInfo textInfo, TMP_CharacterInfo character)
-        {
-            var vertices = textInfo.meshInfo[character.materialReferenceIndex].vertices;
-            return (vertices[character.vertexIndex] + vertices[character.vertexIndex + 2]) * 0.5f;
-        }
-
-        private static float GetSlotBaseCenterY(TMP_TextInfo textInfo, int digitCount)
-        {
-            var visibleCharacter = 0;
-            for (var characterIndex = 0; characterIndex < textInfo.characterCount; characterIndex++)
-            {
-                var character = textInfo.characterInfo[characterIndex];
-                if (!character.isVisible)
-                {
-                    continue;
-                }
-
-                if (visibleCharacter == digitCount)
-                {
-                    return GetCharacterCenter(textInfo, character).y;
-                }
-
-                visibleCharacter++;
-            }
-
-            return 0f;
-        }
-
-        private static void SetCharacterAlpha(
-            TMP_TextInfo textInfo,
-            TMP_CharacterInfo character,
-            float alphaMultiplier)
-        {
-            var colors = textInfo.meshInfo[character.materialReferenceIndex].colors32;
-            for (var corner = 0; corner < 4; corner++)
-            {
-                var index = character.vertexIndex + corner;
-                var color = colors[index];
-                color.a = (byte)Mathf.RoundToInt(color.a * Mathf.Clamp01(alphaMultiplier));
-                colors[index] = color;
-            }
-        }
-
-        private string BuildSlotStrip()
+        private void UpdateSlotTextBuffer()
         {
             var digitCount = _slotDigits.Length;
-            var strip = new char[digitCount * 3 + 2];
-            strip[digitCount] = '\n';
-            strip[digitCount * 2 + 1] = '\n';
+            var start = FixedWidthPrefix.Length;
+            _slotTextBuffer[start + digitCount] = '\n';
+            _slotTextBuffer[start + digitCount * 2 + 1] = '\n';
             for (var digitIndex = 0; digitIndex < _slotDigits.Length; digitIndex++)
             {
-                strip[digitIndex] = NextDigit(_slotDigits[digitIndex]);
-                strip[digitCount + 1 + digitIndex] = _slotDigits[digitIndex];
-                strip[digitCount * 2 + 2 + digitIndex] = PreviousDigit(_slotDigits[digitIndex]);
+                _slotTextBuffer[start + digitIndex] = NextDigit(_slotDigits[digitIndex]);
+                _slotTextBuffer[start + digitCount + 1 + digitIndex] = _slotDigits[digitIndex];
+                _slotTextBuffer[start + digitCount * 2 + 2 + digitIndex] = PreviousDigit(_slotDigits[digitIndex]);
             }
-
-            return new string(strip);
         }
 
         private IEnumerator PlayNumberCelebration()
@@ -922,6 +840,11 @@ namespace LoveChronicle.Calendar
             {
                 while (elapsed < slotCelebrationSeconds)
                 {
+                    if (IsCalendarHidden)
+                    {
+                        yield return null;
+                        continue;
+                    }
                     elapsed += Time.unscaledDeltaTime;
                     AnimateNumberParticles(particles, elapsed);
                     yield return null;
@@ -1055,13 +978,19 @@ namespace LoveChronicle.Calendar
 
         private void SetDisplayedDays(string value)
         {
+            if (string.Equals(_displayedDays, value, StringComparison.Ordinal))
+            {
+                return;
+            }
+
+            _displayedDays = value;
             // The font has different advance widths for individual digits. Keeping every
             // digit in the same-width cell prevents rolling digits from pushing already
             // stopped neighbours left and right.
             // 0.5721em maps one digit cell to 61 screen pixels at the 1080px reference
             // resolution with the current calendar/text scale. Equal glyphs therefore
             // land on the same pixel phase instead of rounding differently in Game View.
-            var fixedWidthValue = "<mspace=0.5721em>" + value + "</mspace>";
+            var fixedWidthValue = FixedWidthPrefix + value + FixedWidthSuffix;
             if (remainingDaysText != null)
             {
                 remainingDaysText.text = fixedWidthValue;
@@ -1110,6 +1039,11 @@ namespace LoveChronicle.Calendar
             var elapsed = 0f;
             while (elapsed < duration)
             {
+                if (IsCalendarHidden)
+                {
+                    yield return null;
+                    continue;
+                }
                 elapsed += Time.unscaledDeltaTime;
                 var normalized = Mathf.Clamp01(elapsed / duration);
                 var pulse = Mathf.Sin(normalized * Mathf.PI) * 0.12f;

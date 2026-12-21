@@ -22,13 +22,13 @@ namespace LoveChronicle.Editor
             new ButtonDefinition(
                 "SecretButton",
                 -360f,
-                "Assets/ArtSource/UI/Buttons/buttonsecretFINALEstatic.png",
-                "Assets/ArtSource/UI/Buttons/buttonsecretFINALEpressed.png"),
+                "Assets/ArtSource/UI/Buttons/buttonsecretFINALEbreaked.png",
+                "Assets/ArtSource/UI/Buttons/buttonsecretFINALEbreaked.png"),
             new ButtonDefinition(
                 "MinigamesButton",
-                -180f,
-                "Assets/ArtSource/UI/Buttons/buttonminigamesFINALEstatic.png",
-                "Assets/ArtSource/UI/Buttons/buttonminigamesFINALEpressed.png"),
+                360f,
+                "Assets/ArtSource/UI/Buttons/buttonminigamesFINALEbreaked.png",
+                "Assets/ArtSource/UI/Buttons/buttonminigamesFINALEbreaked.png"),
             new ButtonDefinition(
                 "DialogueButton",
                 180f,
@@ -36,7 +36,7 @@ namespace LoveChronicle.Editor
                 "Assets/ArtSource/UI/Buttons/buttondialogueFINALpressed.png"),
             new ButtonDefinition(
                 "AchievementsButton",
-                360f,
+                -180f,
                 "Assets/ArtSource/UI/Buttons/buttonachievementsFINALEstatic.png",
                 "Assets/ArtSource/UI/Buttons/buttonachievementsFINALEpressed.png"),
             new ButtonDefinition(
@@ -90,8 +90,11 @@ namespace LoveChronicle.Editor
         {
             foreach (var definition in Buttons)
             {
-                ConfigureUiSprite(definition.NormalSpritePath);
-                ConfigureUiSprite(definition.PressedSpritePath);
+                ConfigureUiSprite(definition.NormalSpritePath, definition.UsesSpriteSheet);
+                if (!definition.UsesSpriteSheet)
+                {
+                    ConfigureUiSprite(definition.PressedSpritePath);
+                }
             }
 
             var scene = SceneManager.GetSceneByPath(MainScenePath);
@@ -181,6 +184,8 @@ namespace LoveChronicle.Editor
                     asset => asset is Sprite && asset.name == "warningsplashrotatephone_0");
                 serializedDialogue.FindProperty("rotationMessage").objectReferenceValue = Array.Find(warningSprites,
                     asset => asset is Sprite && asset.name == "warningsplashrotatephone_20");
+                serializedDialogue.FindProperty("notificationSprite").objectReferenceValue =
+                    LoadNamedSprite("Assets/ArtSource/UI/notification.png", "notification_0");
                 serializedDialogue.ApplyModifiedPropertiesWithoutUndo();
             }
 
@@ -195,8 +200,16 @@ namespace LoveChronicle.Editor
                 ConfigureSettingsArtwork(buttonObject.AddComponent<SettingsMenuController>());
             }
 
-            var normalSprite = LoadSprite(definition.NormalSpritePath);
-            var pressedSprite = LoadSprite(definition.PressedSpritePath);
+            var normalSprite = definition.UsesSpriteSheet
+                ? LoadNamedSprite(definition.NormalSpritePath, Path.GetFileNameWithoutExtension(definition.NormalSpritePath) + "_0")
+                : LoadSprite(definition.NormalSpritePath);
+            var pressedSprite = definition.UsesSpriteSheet
+                ? LoadNamedSprite(definition.PressedSpritePath, Path.GetFileNameWithoutExtension(definition.PressedSpritePath) + "_1")
+                : LoadSprite(definition.PressedSpritePath);
+            if (definition.UsesSpriteSheet)
+            {
+                rect.sizeDelta = new Vector2(ButtonSize * normalSprite.rect.width / normalSprite.rect.height, ButtonSize);
+            }
             var image = buttonObject.GetComponent<Image>();
             image.sprite = normalSprite;
             image.type = Image.Type.Simple;
@@ -250,18 +263,20 @@ namespace LoveChronicle.Editor
                 asset => asset is Sprite && asset.name == spriteName) as Sprite;
         }
 
-        private static void ConfigureUiSprite(string path)
+        private static void ConfigureUiSprite(string path, bool multiple = false)
         {
             var importer = AssetImporter.GetAtPath(path) as TextureImporter
                 ?? throw new FileNotFoundException("Не найден UI-спрайт.", path);
             importer.textureType = TextureImporterType.Sprite;
-            importer.spriteImportMode = SpriteImportMode.Single;
+            importer.spriteImportMode = multiple ? SpriteImportMode.Multiple : SpriteImportMode.Single;
             importer.spritePixelsPerUnit = 100f;
             importer.mipmapEnabled = false;
             importer.filterMode = FilterMode.Point;
             importer.wrapMode = TextureWrapMode.Clamp;
             importer.alphaIsTransparency = true;
             importer.textureCompression = TextureImporterCompression.Uncompressed;
+            // The snow simulation reads these small button textures once to cache their upper edge.
+            importer.isReadable = true;
 
             var settings = new TextureImporterSettings();
             importer.ReadTextureSettings(settings);
@@ -340,6 +355,7 @@ namespace LoveChronicle.Editor
             public float X { get; }
             public string NormalSpritePath { get; }
             public string PressedSpritePath { get; }
+            public bool UsesSpriteSheet => NormalSpritePath == PressedSpritePath;
         }
     }
 }

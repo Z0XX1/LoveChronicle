@@ -1,3 +1,4 @@
+using System;
 using System.Collections;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -21,6 +22,8 @@ namespace LoveChronicle.UI
         private Vector3 _restScale;
         private Coroutine _scaleAnimation;
 
+        public event Action<PressableButtonAnimator> Pressed;
+
         private void Awake()
         {
             _rectTransform = transform as RectTransform;
@@ -43,6 +46,10 @@ namespace LoveChronicle.UI
         {
             if (_button == null || _button.IsInteractable())
             {
+                if (eventData.button == PointerEventData.InputButton.Left)
+                {
+                    Pressed?.Invoke(this);
+                }
                 AnimateScale(_restScale * pressedScale, pressSeconds);
             }
         }

@@ -1,4 +1,5 @@
 using System.Collections;
+using TMPro;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
@@ -15,6 +16,8 @@ namespace LoveChronicle.UI
 
         private static SceneTransition _active;
         private CanvasGroup _curtain;
+
+        public static bool IsRunning => _active != null;
 
 #if UNITY_EDITOR
         public static event System.Action<ScreenOrientation> EditorOrientationRequested;
@@ -34,6 +37,23 @@ namespace LoveChronicle.UI
                 return;
             }
 
+            var transition = CreateTransition();
+            transition.StartCoroutine(transition.Run(sceneName, orientation, Mathf.Max(0f, fadeSeconds), rotationIcon, rotationMessage));
+        }
+
+        public static void ShowDialogueCooldown(string outcome, float fadeSeconds)
+        {
+            if (IsRunning)
+            {
+                return;
+            }
+
+            var transition = CreateTransition();
+            transition.StartCoroutine(transition.RunDialogueCooldown(outcome, Mathf.Max(0f, fadeSeconds)));
+        }
+
+        private static SceneTransition CreateTransition()
+        {
             var root = new GameObject("SceneTransition", typeof(RectTransform), typeof(Canvas),
                 typeof(CanvasScaler), typeof(GraphicRaycaster), typeof(CanvasGroup));
             var canvas = root.GetComponent<Canvas>();
@@ -59,7 +79,44 @@ namespace LoveChronicle.UI
             _active._curtain.alpha = 0f;
             _active._curtain.blocksRaycasts = true;
             DontDestroyOnLoad(root);
-            _active.StartCoroutine(_active.Run(sceneName, orientation, Mathf.Max(0f, fadeSeconds), rotationIcon, rotationMessage));
+            return _active;
+        }
+
+        private IEnumerator RunDialogueCooldown(string outcome, float fadeSeconds)
+        {
+            yield return FadeTo(_curtain, 1f, fadeSeconds);
+
+            var messageObject = new GameObject("DialogueCooldownMessage", typeof(RectTransform), typeof(TextMeshProUGUI));
+            var rect = messageObject.GetComponent<RectTransform>();
+            rect.SetParent(transform, false);
+            rect.anchorMin = new Vector2(0.08f, 0.35f);
+            rect.anchorMax = new Vector2(0.92f, 0.65f);
+            rect.offsetMin = rect.offsetMax = Vector2.zero;
+
+            var text = messageObject.GetComponent<TextMeshProUGUI>();
+            text.font = TMP_Settings.defaultFontAsset;
+            text.color = Color.white;
+            text.alignment = TextAlignmentOptions.Center;
+            text.fontSize = 52f;
+            text.enableAutoSizing = true;
+            text.fontSizeMin = 36f;
+            text.fontSizeMax = 52f;
+            text.raycastTarget = false;
+            text.richText = false;
+
+            var messages = outcome == WelcomeDialogueProgress.Offended
+                ? new[] { "Свинка обиделась на тебя...", "Возвращайся позже" }
+                : new[] { "Ты чо, ваще глупыш?", "Свинка ж сказала тебе зайти только через минуток 5", "Ну ка возвращайся обратно, хехе" };
+
+            foreach (var message in messages)
+            {
+                yield return DialogueTypewriter.Reveal(text, message, 34f);
+                yield return new WaitForSecondsRealtime(1.6f);
+            }
+
+            messageObject.SetActive(false);
+            yield return FadeTo(_curtain, 0f, fadeSeconds);
+            Destroy(gameObject);
         }
 
         public static void SetOrientation(ScreenOrientation orientation)

@@ -1584,7 +1584,7 @@ RectTransform:
   m_AnchorMin: {x: 0.5, y: 1}
   m_AnchorMax: {x: 0.5, y: 1}
   m_AnchoredPosition: {x: -360, y: -1880}
-  m_SizeDelta: {x: 128, y: 128}
+  m_SizeDelta: {x: 144, y: 128}
   m_Pivot: {x: 0.5, y: 1}
 --- !u!114 &651397282
 MonoBehaviour:
@@ -1630,10 +1630,10 @@ MonoBehaviour:
     m_ColorMultiplier: 1
     m_FadeDuration: 0
   m_SpriteState:
-    m_HighlightedSprite: {fileID: 21300000, guid: fe7c355c14de9894084a22ab6540f494, type: 3}
-    m_PressedSprite: {fileID: 21300000, guid: 5930a12cc546d974f850b9304dc466b9, type: 3}
-    m_SelectedSprite: {fileID: 21300000, guid: fe7c355c14de9894084a22ab6540f494, type: 3}
-    m_DisabledSprite: {fileID: 21300000, guid: fe7c355c14de9894084a22ab6540f494, type: 3}
+    m_HighlightedSprite: {fileID: -5261002859247606818, guid: 85a78b9c7414faa41a9ed87989b1956f, type: 3}
+    m_PressedSprite: {fileID: -313934848393937868, guid: 85a78b9c7414faa41a9ed87989b1956f, type: 3}
+    m_SelectedSprite: {fileID: -5261002859247606818, guid: 85a78b9c7414faa41a9ed87989b1956f, type: 3}
+    m_DisabledSprite: {fileID: -5261002859247606818, guid: 85a78b9c7414faa41a9ed87989b1956f, type: 3}
   m_AnimationTriggers:
     m_NormalTrigger: Normal
     m_HighlightedTrigger: Highlighted
@@ -1665,7 +1665,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 21300000, guid: fe7c355c14de9894084a22ab6540f494, type: 3}
+  m_Sprite: {fileID: -5261002859247606818, guid: 85a78b9c7414faa41a9ed87989b1956f, type: 3}
   m_Type: 0
   m_PreserveAspect: 1
   m_FillCenter: 1
@@ -1879,6 +1879,7 @@ MonoBehaviour:
   dailyStatusText: {fileID: 0}
   syncStatusText: {fileID: 284963289}
   checkInButton: {fileID: 1734903075}
+  pageSlider: {fileID: 51879132}
   slotDigitChangeSeconds: 0.09
   slotDigitStopSeconds: 1.18
   slotBounceSeconds: 0.36
@@ -2060,6 +2061,9 @@ MonoBehaviour:
   fadeSeconds: 1
   rotationIcon: {fileID: 9004790262527645684, guid: 4ee210a76fea09241ba216132ae74fb4, type: 3}
   rotationMessage: {fileID: 1613445213299786340, guid: 4ee210a76fea09241ba216132ae74fb4, type: 3}
+  notificationSprite: {fileID: 6520118712681991446, guid: bdc12df6bd2ef9847b1019f0da693724, type: 3}
+  notificationHeight: 84
+  notificationOffset: {x: -2, y: 36}
 --- !u!1 &1169633552
 GameObject:
   m_ObjectHideFlags: 0
@@ -2233,8 +2237,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 1}
   m_AnchorMax: {x: 0.5, y: 1}
-  m_AnchoredPosition: {x: -180, y: -1880}
-  m_SizeDelta: {x: 128, y: 128}
+  m_AnchoredPosition: {x: 360, y: -1880}
+  m_SizeDelta: {x: 144, y: 128}
   m_Pivot: {x: 0.5, y: 1}
 --- !u!114 &1233586935
 MonoBehaviour:
@@ -2280,10 +2284,10 @@ MonoBehaviour:
     m_ColorMultiplier: 1
     m_FadeDuration: 0
   m_SpriteState:
-    m_HighlightedSprite: {fileID: 21300000, guid: 1f737d51e8b81c243ac29816cba9b183, type: 3}
-    m_PressedSprite: {fileID: 21300000, guid: 020cb157c7eb58b4bba41e6e8d975b16, type: 3}
-    m_SelectedSprite: {fileID: 21300000, guid: 1f737d51e8b81c243ac29816cba9b183, type: 3}
-    m_DisabledSprite: {fileID: 21300000, guid: 1f737d51e8b81c243ac29816cba9b183, type: 3}
+    m_HighlightedSprite: {fileID: -6073974765595298590, guid: aa9686e431d3ee04d814a258e8142df7, type: 3}
+    m_PressedSprite: {fileID: -693040497531782848, guid: aa9686e431d3ee04d814a258e8142df7, type: 3}
+    m_SelectedSprite: {fileID: -6073974765595298590, guid: aa9686e431d3ee04d814a258e8142df7, type: 3}
+    m_DisabledSprite: {fileID: -6073974765595298590, guid: aa9686e431d3ee04d814a258e8142df7, type: 3}
   m_AnimationTriggers:
     m_NormalTrigger: Normal
     m_HighlightedTrigger: Highlighted
@@ -2315,7 +2319,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 21300000, guid: 1f737d51e8b81c243ac29816cba9b183, type: 3}
+  m_Sprite: {fileID: -6073974765595298590, guid: aa9686e431d3ee04d814a258e8142df7, type: 3}
   m_Type: 0
   m_PreserveAspect: 1
   m_FillCenter: 1
@@ -2473,7 +2477,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 1}
   m_AnchorMax: {x: 0.5, y: 1}
-  m_AnchoredPosition: {x: 360, y: -1880}
+  m_AnchoredPosition: {x: -180, y: -1880}
   m_SizeDelta: {x: 128, y: 128}
   m_Pivot: {x: 0.5, y: 1}
 --- !u!114 &1369731285

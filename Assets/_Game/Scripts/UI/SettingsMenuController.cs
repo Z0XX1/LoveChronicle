@@ -72,6 +72,8 @@ namespace LoveChronicle.UI
         private TMP_Text _soundsToggleLabel;
         private Image _rotationHintToggle;
         private TMP_Text _rotationHintToggleLabel;
+        private Image _snowPhysicsToggle;
+        private TMP_Text _snowPhysicsToggleLabel;
         private TMP_Dropdown _weatherDropdown;
         private TMP_Dropdown _timeDropdown;
         private TMP_Dropdown _seasonDropdown;
@@ -330,8 +332,8 @@ namespace LoveChronicle.UI
 
         private void CreateMiscellaneous(RectTransform panel)
         {
-            CreateCategory(panel, "РАЗНОЕ", 0.19f);
-            const float y = 0.12f;
+            CreateCategory(panel, "РАЗНОЕ", 0.16f);
+            const float y = 0.09f;
             var labelRect = CreateRect("RotationHintLabel", panel, new Vector2(0.11f, y), new Vector2(0.65f, y), new Vector2(0f, 96f));
             var label = CreateText(labelRect, "Подсказка о повороте", 44f, Ink);
             label.alignment = TextAlignmentOptions.MidlineLeft;
@@ -360,6 +362,17 @@ namespace LoveChronicle.UI
             }
 
             CreateCategory(panel, "ОКРУЖЕНИЕ", 0.548f);
+            const float snowPhysicsY = 0.477f;
+            var snowLabelRect = CreateRect("SnowPhysicsLabel", panel, new Vector2(0.11f, snowPhysicsY), new Vector2(0.65f, snowPhysicsY), new Vector2(0f, 96f));
+            var snowLabel = CreateText(snowLabelRect, "Физика снега", 44f, Ink);
+            snowLabel.alignment = TextAlignmentOptions.MidlineLeft;
+            snowLabel.textWrappingMode = TextWrappingModes.NoWrap;
+            CreateToggle(panel, "SnowPhysics", snowPhysicsY, () =>
+            {
+                weatherController.SetSnowPhysicsEnabled(!weatherController.SnowPhysicsEnabled);
+                RefreshSnowPhysics();
+            }, out _snowPhysicsToggle, out _snowPhysicsToggleLabel);
+
             var weatherLabels = new List<string>(WeatherOptions.Length);
             foreach (var option in WeatherOptions)
             {
@@ -371,12 +384,12 @@ namespace LoveChronicle.UI
                 });
             }
 
-            _weatherDropdown = CreateDropdown(panel, "Погода", 0.463f, weatherLabels,
+            _weatherDropdown = CreateDropdown(panel, "Погода", 0.395f, weatherLabels,
                 index => weatherController.SetWeatherMode(WeatherOptions[index]));
-            _timeDropdown = CreateDropdown(panel, "Время суток", 0.373f,
+            _timeDropdown = CreateDropdown(panel, "Время суток", 0.317f,
                 new List<string> { "По умолчанию", "День", "Ночь" },
                 index => weatherController.SetTimeOfDayMode(TimeOptions[index]));
-            _seasonDropdown = CreateDropdown(panel, "Сезон", 0.283f,
+            _seasonDropdown = CreateDropdown(panel, "Сезон", 0.239f,
                 new List<string> { "По умолчанию", "Лето", "Зима" },
                 index => weatherController.SetSeasonMode(SeasonOptions[index]));
         }
@@ -585,7 +598,16 @@ namespace LoveChronicle.UI
         {
             RefreshSwitch(GameAudioSettings.IsEnabled(AudioChannel.Music), _musicToggle, _musicToggleLabel);
             RefreshSwitch(GameAudioSettings.IsEnabled(AudioChannel.SoundEffects), _soundsToggle, _soundsToggleLabel);
+            RefreshSnowPhysics();
             RefreshRotationHint();
+        }
+
+        private void RefreshSnowPhysics()
+        {
+            if (_snowPhysicsToggle != null && weatherController != null)
+            {
+                RefreshSwitch(weatherController.SnowPhysicsEnabled, _snowPhysicsToggle, _snowPhysicsToggleLabel);
+            }
         }
 
         private void RefreshRotationHint()

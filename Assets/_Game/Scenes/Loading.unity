@@ -240,8 +240,11 @@ MonoBehaviour:
   - "\u0427\u041C\u041E\u041E\u041E\u041E\u041E\u041E\u041E\u0428\u041D\u0418\u041A"
   - "\u042F \u041E\u0427\u0415\u041D\u042C \u0421\u0418\u041B\u042C\u041D\u041E \u0422\u0415\u0411\u042F
     \u041B\u042E\u0411\u041B\u042E"
-  - "\u0415\u0421\u0422\u042C \u041B\u0418 \u0422\u0423\u0422 \u041F\u0410\u0421\u0425\u0410\u041B\u041A\u0418?"
-  - "\u0427\u0422\u041E \u0411\u0423\u0414\u0415\u0422 \u0415\u0421\u041B\u0418 \u041F\u0420\u041E\u0419\u0422\u0418
+  - "\u042F \u041D\u0415 \u041F\u0420\u0418\u0414\u0423\u041C\u0410\u041B \u0427\u0422\u041E
+    \u0421\u042E\u0414\u0410 \u041D\u0410\u041F\u0418\u0421\u0410\u0422\u042C \u041F\u041E\u042D\u0422\u041E\u041C\u0423
+    \u041D\u0410\u0421\u041B\u0410\u0416\u0414\u0410\u0419\u0421\u042F \u041F\u0410\u0421\u0422\u041E\u0419
+    \u041F\u0420\u041E..."
+  - "\u0427\u0422\u041E \u0411\u0423\u0414\u0415\u0422 \u0415\u0421\u041B\u0418 \u0417\u0410\u041A\u0420\u042B\u0422\u042C
     \u0412\u0421\u0401 \u041D\u0410 100%?"
   - "\u0415\u0421\u041B\u0418 \u0423 \u0422\u0415\u0411\u042F \u0411\u0423\u0414\u0423\u0422
     \u041F\u041E\u0416\u0415\u041B\u0410\u041D\u0418\u042F \u0414\u041B\u042F \u0418\u0413\u0420\u042B,
@@ -251,11 +254,18 @@ MonoBehaviour:
   - Ealray owerpay isway ovelay
   - "\u0421\u0412\u0418\u041D\u041A\u0410 \u041D\u0415 \u0422\u0410\u041A \u041F\u0420\u041E\u0421\u0422\u0410
     \u041A\u0410\u041A \u0422\u042B \u0414\u0423\u041C\u0410\u0415\u0428\u042C..."
+  - "\u0421\u041B\u0415\u0414\u0423\u042E\u0429\u0415\u0415 \u041E\u0411\u041D\u041E\u0412\u041B\u0415\u041D\u0418\u0415
+    110000101000 "
+  - "\u041E\u0411\u042F\u0417\u0410\u0422\u0415\u041B\u042C\u041D\u041E \u041F\u0420\u041E\u0412\u0415\u0420\u042C
+    \u0417\u0410\u041F\u0423\u0421\u041A \u0418\u0413\u0420\u042B \u041D\u0410 \u0414\u0420\u0423\u0413\u041E\u041C
+    \u0423\u0421\u0422\u0420\u041E\u0419\u0421\u0422\u0412\u0415 "
+  - "\u0427\u0422\u041E \u0417\u0410 \u041A\u0410\u041C\u0423\u0428\u041A\u0418 \u0420\u0410\u0417\u0411\u0420\u041E\u0421\u0410\u041D\u041D\u042B\u0415
+    \u041F\u041E \u0412\u0421\u0415\u0419 \u0418\u0413\u0420\u0415?"
   regularProgressSteps: 0000000006000000070000000b0000000d0000001100000016000000210000002a0000003400000043000000450000004e0000005600000061000000620000006300000064000000
   regularStepSeconds: 0.18
   sixtySevenHoldSeconds: 1.25
   ninetyNineHoldSeconds: 1.55
-  regularMessageChangeRangeSeconds: {x: 1.6, y: 3.2}
+  regularMessageChangeRangeSeconds: {x: 2, y: 3.2}
   loadingContentFadeSeconds: 0.75
   transitionPauseSeconds: 0
   sceneFadeSeconds: 2
@@ -1586,6 +1596,7 @@ GameObject:
   - component: {fileID: 1503860188}
   - component: {fileID: 1503860187}
   - component: {fileID: 1503860189}
+  - component: {fileID: 1503860190}
   m_Layer: 0
   m_Name: Main Camera
   m_TagString: MainCamera
@@ -1667,6 +1678,50 @@ AudioListener:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1503860186}
   m_Enabled: 1
+--- !u!114 &1503860190
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1503860186}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a79441f348de89743a2939f4d699eac1, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.RenderPipelines.Universal.Runtime::UnityEngine.Rendering.Universal.UniversalAdditionalCameraData
+  m_RenderShadows: 1
+  m_RequiresDepthTextureOption: 2
+  m_RequiresOpaqueTextureOption: 2
+  m_CameraType: 0
+  m_Cameras: []
+  m_RendererIndex: -1
+  m_VolumeLayerMask:
+    serializedVersion: 2
+    m_Bits: 1
+  m_VolumeTrigger: {fileID: 0}
+  m_VolumeFrameworkUpdateModeOption: 2
+  m_RenderPostProcessing: 0
+  m_Antialiasing: 0
+  m_AntialiasingQuality: 2
+  m_StopNaN: 0
+  m_Dithering: 0
+  m_ClearDepth: 1
+  m_AllowXRRendering: 1
+  m_AllowHDROutput: 1
+  m_UseScreenCoordOverride: 0
+  m_ScreenSizeOverride: {x: 0, y: 0, z: 0, w: 0}
+  m_ScreenCoordScaleBias: {x: 0, y: 0, z: 0, w: 0}
+  m_RequiresDepthTexture: 0
+  m_RequiresColorTexture: 0
+  m_TaaSettings:
+    m_Quality: 3
+    m_FrameInfluence: 0.1
+    m_JitterScale: 1
+    m_MipBias: 0
+    m_VarianceClampScale: 0.9
+    m_ContrastAdaptiveSharpening: 0
+  m_Version: 2
 --- !u!114 &1654181567
 MonoBehaviour:
   m_ObjectHideFlags: 0

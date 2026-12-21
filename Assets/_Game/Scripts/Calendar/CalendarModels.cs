@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using LoveChronicle.UI;
 
 namespace LoveChronicle.Calendar
 {
@@ -58,6 +59,7 @@ namespace LoveChronicle.Calendar
         public long clientRevision;
         public List<PendingCalendarCheckIn> pendingCheckIns = new List<PendingCalendarCheckIn>();
         public List<PendingSecretUnlock> pendingSecretUnlocks = new List<PendingSecretUnlock>();
+        public WelcomeDialogueProgress welcomeDialogue;
     }
 
     [Serializable]
@@ -72,6 +74,7 @@ namespace LoveChronicle.Calendar
         public string[] acknowledgedEventIds;
         public SecretProgress[] secrets;
         public string[] acknowledgedSecretEventIds;
+        public WelcomeDialogueProgress welcomeDialogue;
     }
 
     public sealed class CalendarSyncResult

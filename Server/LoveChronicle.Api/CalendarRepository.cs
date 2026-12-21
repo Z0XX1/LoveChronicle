@@ -112,6 +112,12 @@ public sealed class CalendarRepository(NpgsqlDataSource dataSource)
                 edited_at timestamptz NOT NULL,
                 PRIMARY KEY (profile_id, local_date)
             );
+
+            CREATE TABLE IF NOT EXISTS welcome_dialogue_progress (
+                profile_id text PRIMARY KEY REFERENCES calendar_state(profile_id) ON DELETE CASCADE,
+                outcome text NOT NULL CHECK (outcome IN ('welcomed', 'offended')),
+                completed_at timestamptz NOT NULL
+            );
             """;
 
         await using var command = dataSource.CreateCommand(sql);
@@ -221,6 +227,7 @@ public sealed class CalendarRepository(NpgsqlDataSource dataSource)
         int initialRemainingDays,
         IReadOnlyList<ValidatedCheckIn> pendingCheckIns,
         IReadOnlyList<ValidatedSecretUnlock> pendingSecretUnlocks,
+        ValidatedWelcomeDialogue? welcomeDialogue,
         CancellationToken cancellationToken)
     {
         await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
@@ -361,11 +368,47 @@ public sealed class CalendarRepository(NpgsqlDataSource dataSource)
             await updateRevisionCommand.ExecuteNonQueryAsync(cancellationToken);
         }
 
+        if (welcomeDialogue is not null)
+        {
+            const string dialogueSql = """
+                INSERT INTO welcome_dialogue_progress (profile_id, outcome, completed_at)
+                VALUES (@profileId, @outcome, @completedAt)
+                ON CONFLICT (profile_id) DO UPDATE
+                SET outcome = EXCLUDED.outcome, completed_at = EXCLUDED.completed_at
+                WHERE (EXCLUDED.completed_at, EXCLUDED.outcome) <
+                      (welcome_dialogue_progress.completed_at, welcome_dialogue_progress.outcome);
+                """;
+            await using var command = new NpgsqlCommand(dialogueSql, connection, transaction);
+            command.Parameters.AddWithValue("profileId", profileId);
+            command.Parameters.AddWithValue("outcome", welcomeDialogue.Outcome);
+            command.Parameters.AddWithValue("completedAt", welcomeDialogue.CompletedAtUtc.ToUniversalTime());
+            await command.ExecuteNonQueryAsync(cancellationToken);
+        }
+
         var state = await ReadStateForUpdateAsync(connection, transaction, profileId, cancellationToken);
         var secrets = await ReadSecretsAsync(connection, transaction, profileId, cancellationToken);
+        var savedWelcomeDialogue = await ReadWelcomeDialogueAsync(connection, transaction, profileId, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
 
-        return ToSyncResponse(state, acknowledged, secrets, acknowledgedSecrets);
+        return ToSyncResponse(state, acknowledged, secrets, acknowledgedSecrets) with { WelcomeDialogue = savedWelcomeDialogue };
+    }
+
+    public async Task<WelcomeDialogueProgress?> GetWelcomeDialogueAsync(string profileId, CancellationToken cancellationToken)
+    {
+        await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
+        return await ReadWelcomeDialogueAsync(connection, null, profileId, cancellationToken);
+    }
+
+    private static async Task<WelcomeDialogueProgress?> ReadWelcomeDialogueAsync(NpgsqlConnection connection,
+        NpgsqlTransaction? transaction, string profileId, CancellationToken cancellationToken)
+    {
+        const string sql = "SELECT outcome, completed_at FROM welcome_dialogue_progress WHERE profile_id = @profileId;";
+        await using var command = new NpgsqlCommand(sql, connection, transaction);
+        command.Parameters.AddWithValue("profileId", profileId);
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+        return await reader.ReadAsync(cancellationToken)
+            ? new WelcomeDialogueProgress(reader.GetString(0), ToDateTimeOffset(reader.GetDateTime(1)).ToString("O"))
+            : null;
     }
 
     public async Task<CalendarState> GetOrCreateStateAsync(
