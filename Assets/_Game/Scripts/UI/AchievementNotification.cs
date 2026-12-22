@@ -11,6 +11,10 @@ namespace LoveChronicle.UI
         private const float EmptyHoldSeconds = 1f;
         private const float ChargeSeconds = 0.65f;
         private const float BurstSeconds = 2.8f;
+        private const float ChargeShakeAmplitude = 7.392f;
+        private const float ChargeShakeStartFrequency = 4f;
+        private const float ChargeShakeEndFrequency = 12f;
+        private const float ImpactSettleSeconds = 0.06f;
         private const float ParticleFadeSeconds = 1.15f;
         private const int ParticleCount = 84;
         private static readonly Color Gold = new Color32(255, 205, 91, 255);
@@ -162,6 +166,7 @@ namespace LoveChronicle.UI
             var scale = Mathf.Min(1f, _safeArea.rect.width / (_size.x + 48));
             _plaque.localScale = Vector3.one * scale;
             var visibleY = -_size.y * scale * 0.5f - 22;
+            var restingPosition = new Vector2(0, visibleY);
             var topInset = ((RectTransform)transform).rect.height * (1 - _safeArea.anchorMax.y);
             var hiddenY = _size.y * scale * 0.5f + topInset + 24;
             _plaque.anchoredPosition = new Vector2(0, hiddenY);
@@ -171,16 +176,22 @@ namespace LoveChronicle.UI
                 _plaque.anchoredPosition = new Vector2(0, Mathf.Lerp(hiddenY, visibleY, progress));
                 yield return null;
             }
-            _plaque.anchoredPosition = new Vector2(0, visibleY);
+            _plaque.anchoredPosition = restingPosition;
             yield return new WaitForSecondsRealtime(EmptyHoldSeconds);
 
+            var chargeCycles = (ChargeShakeStartFrequency + ChargeShakeEndFrequency) * ChargeSeconds * 0.5f;
             for (var t = 0f; t < ChargeSeconds; t += Time.unscaledDeltaTime)
             {
-                var progress = Mathf.SmoothStep(0, 1, t / ChargeSeconds);
+                var normalized = t / ChargeSeconds;
+                var progress = Mathf.SmoothStep(0, 1, normalized);
                 SetAlpha(_glow, progress * 0.8f);
                 SetAlpha(_flash, progress * 0.65f);
                 SetAlpha(_whiteFlash, progress * progress * 0.3f);
                 _plaque.localScale = Vector3.one * (scale * Mathf.Lerp(1, 1.045f, progress));
+                // Accelerate the oscillation and peak at the instant the charge bursts.
+                var cycles = t * Mathf.Lerp(ChargeShakeStartFrequency, (ChargeShakeStartFrequency + ChargeShakeEndFrequency) * 0.5f, normalized);
+                var shake = Mathf.Sin((cycles - chargeCycles + 0.25f) * (2f * Mathf.PI)) * ChargeShakeAmplitude * scale * progress;
+                _plaque.anchoredPosition = restingPosition + Vector2.right * shake;
                 yield return null;
             }
 
@@ -209,6 +220,8 @@ namespace LoveChronicle.UI
                 var white = 1 - Mathf.SmoothStep(0, 1, Mathf.Clamp01((t - 0.12f) / 0.35f));
                 SetAlpha(_whiteFlash, white);
                 SetAlpha(_flash, white * 0.95f);
+                var settle = 1f - Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(t / ImpactSettleSeconds));
+                _plaque.anchoredPosition = restingPosition + Vector2.right * (ChargeShakeAmplitude * scale * settle);
                 var aura = Color.Lerp(Color.white, Gold, Mathf.Clamp01(t / 0.35f));
                 const float auraHoldSeconds = 0.65f;
                 aura.a = 1 - Mathf.SmoothStep(0, 1, Mathf.Clamp01((t - auraHoldSeconds) / (BurstSeconds - auraHoldSeconds)));
@@ -238,6 +251,7 @@ namespace LoveChronicle.UI
             SetAlpha(_flash, 0);
             SetAlpha(_whiteFlash, 0);
             SetAlpha(_glow, 0);
+            _plaque.anchoredPosition = restingPosition;
             _plaque.localScale = Vector3.one * scale;
             yield return new WaitForSecondsRealtime(2.15f);
 

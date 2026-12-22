@@ -239,15 +239,15 @@ namespace LoveChronicle.UI
         public static void ConfigureText(TMP_Text text, TMP_FontAsset font)
         {
             AdminUi.Stretch(text.rectTransform);
-            // Keep the text inside the light interior, including the inset corners and bottom shadow.
-            text.rectTransform.offsetMin = new Vector2(8, 7) * PixelScale;
-            text.rectTransform.offsetMax = -new Vector2(8, 5) * PixelScale;
+            // Center within the light interior of the 119 x 24 plaque, accounting for its asymmetric border and shadow.
+            text.rectTransform.offsetMin = new Vector2(8, 6) * PixelScale;
+            text.rectTransform.offsetMax = -new Vector2(7, 5) * PixelScale;
             text.font = font;
             text.fontSize = 40;
             text.enableAutoSizing = true;
             text.fontSizeMin = 26;
             text.fontSizeMax = 40;
-            text.alignment = TextAlignmentOptions.Center;
+            text.alignment = TextAlignmentOptions.MidlineGeoAligned;
             text.overflowMode = TextOverflowModes.Ellipsis;
             text.raycastTarget = false;
         }
