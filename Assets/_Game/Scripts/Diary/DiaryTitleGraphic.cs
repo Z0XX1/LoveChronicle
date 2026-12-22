@@ -152,7 +152,9 @@ namespace LoveChronicle.Diary
 
         public void SetTitle(string title)
         {
-            _title = title ?? string.Empty;
+            title ??= string.Empty;
+            if (_title == title) return;
+            _title = title;
             SetVerticesDirty();
         }
 

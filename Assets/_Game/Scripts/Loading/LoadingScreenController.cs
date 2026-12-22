@@ -43,11 +43,11 @@ namespace LoveChronicle.Loading
 
         [Header("Tap sounds")]
         [SerializeField] private AudioClip[] loadingTapSounds;
-        [SerializeField, Range(0f, 1f)] private float loadingTapVolume = 1f;
+        [SerializeField, Range(0f, 1f)] private float loadingTapVolume = 0.5f;
 
         [Header("Loading completion")]
         [SerializeField] private AudioClip endLoadSound;
-        [SerializeField, Range(0f, 1f)] private float endLoadVolume = 1f;
+        [SerializeField, Range(0f, 1f)] private float endLoadVolume = 0.5f;
         [SerializeField] private Color completedPercentageColor = new Color(0.25f, 1f, 0.42f, 1f);
         [SerializeField] private float completionCelebrationSeconds = 1.1f;
         [SerializeField, Range(4, 16)] private int completionStarCount = 8;

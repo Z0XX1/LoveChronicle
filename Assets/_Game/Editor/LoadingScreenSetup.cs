@@ -392,9 +392,9 @@ namespace LoveChronicle.Editor
                 tapSoundsProperty.GetArrayElementAtIndex(index).objectReferenceValue = tapSounds[index];
             }
 
-            serializedController.FindProperty("loadingTapVolume").floatValue = 1f;
+            serializedController.FindProperty("loadingTapVolume").floatValue = 0.5f;
             serializedController.FindProperty("endLoadSound").objectReferenceValue = endLoadSound;
-            serializedController.FindProperty("endLoadVolume").floatValue = 1f;
+            serializedController.FindProperty("endLoadVolume").floatValue = 0.5f;
             serializedController.FindProperty("completedPercentageColor").colorValue = new Color(0.25f, 1f, 0.42f, 1f);
             serializedController.FindProperty("completionCelebrationSeconds").floatValue = 1.1f;
             serializedController.FindProperty("completionStarCount").intValue = 8;

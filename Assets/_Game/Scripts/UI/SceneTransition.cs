@@ -1,4 +1,5 @@
 using System.Collections;
+using LoveChronicle.Audio;
 using TMPro;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -149,7 +150,7 @@ namespace LoveChronicle.UI
         {
             var landscape = orientation == ScreenOrientation.LandscapeLeft || orientation == ScreenOrientation.LandscapeRight;
             var changesOrientation = (Screen.width > Screen.height) != landscape || (rotationIcon != null && rotationMessage != null);
-            yield return FadeTo(_curtain, 1f, fadeSeconds);
+            yield return FadeTo(_curtain, 1f, fadeSeconds, fadeBackgroundAudio: true);
             Canvas.ForceUpdateCanvases();
             yield return null;
 
@@ -193,7 +194,7 @@ namespace LoveChronicle.UI
             Canvas.ForceUpdateCanvases();
             yield return null;
             if (changesOrientation) yield return new WaitForSecondsRealtime(PostRotationHoldSeconds);
-            yield return FadeTo(_curtain, 0f, fadeSeconds);
+            yield return FadeTo(_curtain, 0f, fadeSeconds, fadeBackgroundAudio: true);
             Destroy(gameObject);
         }
 
@@ -257,7 +258,7 @@ namespace LoveChronicle.UI
             image.raycastTarget = false;
         }
 
-        private static IEnumerator FadeTo(CanvasGroup group, float targetAlpha, float duration)
+        private static IEnumerator FadeTo(CanvasGroup group, float targetAlpha, float duration, bool fadeBackgroundAudio = false)
         {
             var startAlpha = group.alpha;
             var elapsed = 0f;
@@ -265,10 +266,12 @@ namespace LoveChronicle.UI
             {
                 elapsed += Time.unscaledDeltaTime;
                 group.alpha = Mathf.SmoothStep(startAlpha, targetAlpha, elapsed / duration);
+                if (fadeBackgroundAudio) GameAudioController.SetSceneVolume(1f - group.alpha);
                 yield return null;
             }
 
             group.alpha = targetAlpha;
+            if (fadeBackgroundAudio) GameAudioController.SetSceneVolume(1f - targetAlpha);
         }
 
         private void OnDestroy()
@@ -276,6 +279,7 @@ namespace LoveChronicle.UI
             if (_active == this)
             {
                 _active = null;
+                GameAudioController.SetSceneVolume(1f);
             }
         }
     }

@@ -690,6 +690,10 @@ namespace LoveChronicle.UI
             {
                 image.gameObject.AddComponent<PressableButtonAnimator>();
             }
+            else
+            {
+                button.onClick.AddListener(() => GameAudioController.Play(GameSound.Toggle));
+            }
             return button;
         }
 

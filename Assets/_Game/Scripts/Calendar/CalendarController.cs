@@ -3,6 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using LoveChronicle.Audio;
 using LoveChronicle.Identity;
 using LoveChronicle.UI;
 using LoveChronicle.Weather;
@@ -37,7 +38,10 @@ namespace LoveChronicle.Calendar
         [SerializeField] private float slotDigitStopSeconds = 1.18f;
         [SerializeField] private float slotBounceSeconds = 0.36f;
         [SerializeField] private float slotCelebrationDelaySeconds = 0.5f;
-        [SerializeField] private float slotCelebrationSeconds = 2.2f;
+        [SerializeField, Min(0f), Tooltip("Time from the start of the confetti sound to the onset of its final note.")]
+        private float confettiSoundCueSeconds = 0.355f;
+        [SerializeField] private bool slotConfettiEnabled = false;
+        [SerializeField] private float slotCelebrationSeconds = 3.4f;
         [SerializeField, Range(6, 100)] private int slotParticleCount = 72;
         [SerializeField] private Color slotParticleColor = new Color32(255, 198, 65, 255);
 
@@ -221,6 +225,7 @@ namespace LoveChronicle.Calendar
                 pageSlider = FindFirstObjectByType<LeftPageSlider>();
             }
             if (!RevealedProfiles.Contains(_state.profileId)) StartSlotMachine();
+            else if (AchievementProgress.IsFirstCheckInDeferred(_state.profileId)) RevealSlotValueOrPulse();
             RequestSynchronization();
             StartCoroutine(SynchronizationLoop());
         }
@@ -279,7 +284,7 @@ namespace LoveChronicle.Calendar
             var today = TodayString();
             RevealedProfiles.Add(_state.profileId);
             if (!string.IsNullOrEmpty(_state.lastMarkedLocalDate))
-                AchievementProgress.Unlock(AchievementProgress.FirstCheckIn, _state.profileId);
+                AchievementProgress.DeferFirstCheckIn(_state.profileId);
             if (_state.remainingDays <= 0)
             {
                 Render();
@@ -303,7 +308,7 @@ namespace LoveChronicle.Calendar
             _state.lastMarkedLocalDate = today;
             _state.remainingDays = Mathf.Max(0, _state.remainingDays - 1);
             _store.Save(_state);
-            AchievementProgress.Unlock(AchievementProgress.FirstCheckIn, _state.profileId);
+            AchievementProgress.DeferFirstCheckIn(_state.profileId);
             _lastSyncError = string.Empty;
 
             Render();
@@ -645,7 +650,18 @@ namespace LoveChronicle.Calendar
 
             if (!_slotStopping)
             {
-                AnimateRemainingDays();
+                if (AchievementProgress.IsFirstCheckInDeferred(_state.profileId))
+                {
+                    if (_numberAnimation != null)
+                    {
+                        StopCoroutine(_numberAnimation);
+                        _numberAnimation = null;
+                        SetNumberScale(1f);
+                    }
+                    _slotStopping = true;
+                    _slotAnimation = StartCoroutine(FinishCalendarCelebration());
+                }
+                else AnimateRemainingDays();
             }
         }
 
@@ -702,6 +718,12 @@ namespace LoveChronicle.Calendar
                 }
                 yield return LandSlotDigit(digitIndex, lockedDigits);
                 lockedDigits[digitIndex] = true;
+                GameAudioController.Play(digitIndex switch
+                {
+                    0 => GameSound.NumberOne,
+                    1 => GameSound.NumberTwo,
+                    _ => GameSound.NumberThree
+                });
                 yield return BounceSlotDigit(digitIndex, lockedDigits);
             }
 
@@ -714,17 +736,37 @@ namespace LoveChronicle.Calendar
             _shadowSlotMesh?.Stop();
             SetDisplayedDays(targetValue);
 
-            var celebrationDelay = 0f;
-            while (celebrationDelay < slotCelebrationDelaySeconds || IsCalendarHidden)
+            yield return FinishCalendarCelebration();
+        }
+
+        private IEnumerator FinishCalendarCelebration()
+        {
+            var cueSeconds = Mathf.Max(0f, confettiSoundCueSeconds);
+            var preSoundDelay = Mathf.Max(0f, slotCelebrationDelaySeconds - cueSeconds);
+            var elapsed = 0f;
+            while (elapsed < preSoundDelay || IsCalendarHidden)
             {
                 if (!IsCalendarHidden)
                 {
-                    celebrationDelay += Time.unscaledDeltaTime;
+                    elapsed += Time.unscaledDeltaTime;
                 }
                 yield return null;
             }
 
-            yield return PlayNumberCelebration();
+            GameAudioController.Play(GameSound.CalendarConfetti);
+            var celebrationWait = slotConfettiEnabled ? cueSeconds :
+                Mathf.Max(cueSeconds, GameAudioController.CalendarConfettiDurationSeconds);
+            var cueAt = Time.unscaledTime + celebrationWait;
+            while (Time.unscaledTime < cueAt || IsCalendarHidden)
+            {
+                yield return null;
+            }
+
+            if (slotConfettiEnabled)
+            {
+                yield return PlayNumberCelebration();
+            }
+            AchievementProgress.CompleteFirstCheckIn(_state.profileId);
             _slotStopping = false;
             _slotAnimation = null;
             SetNumberScale(1f);
@@ -868,7 +910,11 @@ namespace LoveChronicle.Calendar
             AdminUi.Stretch(_celebrationLayer);
             _celebrationLayer.gameObject.AddComponent<Canvas>();
             _celebrationLayer.gameObject.AddComponent<RectMask2D>();
-            var particles = CreateNumberParticles(_celebrationLayer, weather != null ? weather.CurrentLook : default);
+            var surface = AdminUi.Rect(_celebrationLayer, "PaperPieces");
+            AdminUi.Stretch(surface);
+            var graphic = surface.gameObject.AddComponent<CalendarConfettiGraphic>();
+            graphic.Configure(slotParticleCount, slotCelebrationSeconds, slotParticleColor,
+                weather != null ? weather.CurrentLook : default);
             var elapsed = 0f;
             try
             {
@@ -880,7 +926,7 @@ namespace LoveChronicle.Calendar
                         continue;
                     }
                     elapsed += Time.unscaledDeltaTime;
-                    AnimateNumberParticles(particles, elapsed);
+                    graphic.Animate(elapsed);
                     yield return null;
                 }
             }
@@ -888,94 +934,6 @@ namespace LoveChronicle.Calendar
             {
                 if (_celebrationLayer != null) Destroy(_celebrationLayer.gameObject);
                 _celebrationLayer = null;
-            }
-        }
-
-        private NumberParticle[] CreateNumberParticles(RectTransform parent, WeatherLook weather)
-        {
-            var particles = new NumberParticle[slotParticleCount];
-            var width = parent.rect.width;
-            var height = parent.rect.height;
-            var darkness = Mathf.Max(weather.Lighting.y, weather.Lighting.z * 0.8f, weather.Conditions.x * 0.45f);
-            var paleBackground = Mathf.Max(weather.Conditions.y, weather.Conditions.z) * (1f - weather.Lighting.y);
-
-            for (var index = 0; index < particles.Length; index++)
-            {
-                var side = index % 2 == 0 ? -1f : 1f;
-                var start = new Vector2(side * (width * 0.5f + 12f),
-                    parent.rect.yMin + height * UnityEngine.Random.Range(0.23f, 0.3f));
-                var verticalSpeed = height * UnityEngine.Random.Range(0.9f, 1.45f);
-                var horizontalSpeed = -side * width * UnityEngine.Random.Range(1.15f, 1.85f);
-                var velocity = new Vector2(horizontalSpeed, verticalSpeed);
-                var delay = UnityEngine.Random.Range(0f, 0.055f);
-                var lifetime = (slotCelebrationSeconds - delay) * UnityEngine.Random.Range(0.75f, 1f);
-                var size = new Vector2(UnityEngine.Random.Range(23f, 34f), UnityEngine.Random.Range(36f, 53f));
-                Color color = (index % 5) switch
-                {
-                    0 => slotParticleColor,
-                    1 => new Color32(255, 130, 42, 255),
-                    2 => new Color32(65, 220, 102, 255),
-                    3 => new Color32(255, 65, 133, 255),
-                    _ => new Color32(44, 180, 250, 255)
-                };
-                Color.RGBToHSV(color, out var hue, out var saturation, out var value);
-                color = Color.HSVToRGB(hue, Mathf.Lerp(saturation, 0.94f, paleBackground * 0.55f),
-                    Mathf.Lerp(Mathf.Max(value, 0.9f), 1f, 0.55f + darkness * 0.45f));
-                color = Color.Lerp(color, new Color(1f, 0.98f, 0.89f), darkness * 0.18f);
-                var particleObject = new GameObject("CalendarConfetti", typeof(RectTransform), typeof(CanvasGroup), typeof(Image));
-                particleObject.layer = parent.gameObject.layer;
-                particleObject.transform.SetParent(parent, false);
-                particleObject.transform.SetAsLastSibling();
-
-                var rect = particleObject.GetComponent<RectTransform>();
-                rect.anchorMin = rect.anchorMax = parent.pivot;
-                rect.pivot = new Vector2(0.5f, 0.5f);
-                rect.anchoredPosition = start;
-                rect.sizeDelta = size;
-                rect.localScale = Vector3.zero;
-                var group = particleObject.GetComponent<CanvasGroup>();
-                group.alpha = 0f;
-                group.interactable = false;
-                group.blocksRaycasts = false;
-                var image = particleObject.GetComponent<Image>();
-                image.color = color;
-                image.raycastTarget = false;
-                particles[index] = new NumberParticle(
-                    rect,
-                    group,
-                    start,
-                    velocity,
-                    UnityEngine.Random.Range(1.7f, 2.5f),
-                    height * UnityEngine.Random.Range(0.20f, 0.34f),
-                    delay,
-                    lifetime,
-                    UnityEngine.Random.Range(0.58f, 0.73f),
-                    UnityEngine.Random.Range(0f, 360f),
-                    UnityEngine.Random.Range(350f, 720f) * (index % 2 == 0 ? 1f : -1f));
-            }
-
-            return particles;
-        }
-
-        private static void AnimateNumberParticles(NumberParticle[] particles, float elapsed)
-        {
-            foreach (var particle in particles)
-            {
-                var age = Mathf.Clamp(elapsed - particle.Delay, 0f, particle.Lifetime);
-                var localProgress = age / particle.Lifetime;
-                // Air resistance slows the launch while gravity brings each piece to its own falling speed.
-                var dragTravel = (1f - Mathf.Exp(-particle.Drag * age)) / particle.Drag;
-                var horizontal = particle.Velocity.x * dragTravel;
-                var vertical = (particle.Velocity.y + particle.FallSpeed) * dragTravel - particle.FallSpeed * age;
-                var phase = particle.StartAngle * Mathf.Deg2Rad;
-                var sway = Mathf.Sin(age * (3f + particle.Drag) + phase) * 30f * (1f - Mathf.Exp(-2f * age));
-                particle.Rect.anchoredPosition = particle.StartPosition + new Vector2(horizontal + sway, vertical);
-                var appearance = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0f, 0.035f, localProgress));
-                var disappearance = 1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(particle.FadeStart, 1f, localProgress));
-                var flutter = 0.52f + 0.48f * Mathf.Abs(Mathf.Cos(localProgress * Mathf.PI * 3f + phase));
-                particle.Rect.localScale = new Vector3(appearance * flutter, appearance, 1f);
-                particle.Rect.localRotation = Quaternion.Euler(0f, 0f, particle.StartAngle + particle.TurnAngle * localProgress);
-                particle.Group.alpha = appearance * disappearance;
             }
         }
 
@@ -1095,45 +1053,5 @@ namespace LoveChronicle.Calendar
             return GameDayClock.CurrentDayId;
         }
 
-        private sealed class NumberParticle
-        {
-            public NumberParticle(
-                RectTransform rect,
-                CanvasGroup group,
-                Vector2 startPosition,
-                Vector2 velocity,
-                float drag,
-                float fallSpeed,
-                float delay,
-                float lifetime,
-                float fadeStart,
-                float startAngle,
-                float turnAngle)
-            {
-                Rect = rect;
-                Group = group;
-                StartPosition = startPosition;
-                Velocity = velocity;
-                Drag = drag;
-                FallSpeed = fallSpeed;
-                Delay = delay;
-                Lifetime = lifetime;
-                FadeStart = fadeStart;
-                StartAngle = startAngle;
-                TurnAngle = turnAngle;
-            }
-
-            public RectTransform Rect { get; }
-            public CanvasGroup Group { get; }
-            public Vector2 StartPosition { get; }
-            public Vector2 Velocity { get; }
-            public float Drag { get; }
-            public float FallSpeed { get; }
-            public float Delay { get; }
-            public float Lifetime { get; }
-            public float FadeStart { get; }
-            public float StartAngle { get; }
-            public float TurnAngle { get; }
-        }
     }
 }

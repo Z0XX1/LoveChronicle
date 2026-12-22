@@ -1878,7 +1878,9 @@ MonoBehaviour:
   slotDigitStopSeconds: 1.18
   slotBounceSeconds: 0.36
   slotCelebrationDelaySeconds: 0.5
-  slotCelebrationSeconds: 2.2
+  confettiSoundCueSeconds: 0.355
+  slotConfettiEnabled: 0
+  slotCelebrationSeconds: 3.4
   slotParticleCount: 72
   slotParticleColor: {r: 1, g: 0.7764706, b: 0.25490198, a: 1}
 --- !u!224 &834586624

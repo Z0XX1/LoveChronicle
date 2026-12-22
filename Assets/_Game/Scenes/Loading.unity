@@ -206,9 +206,9 @@ MonoBehaviour:
   - {fileID: 8300000, guid: 01544857a3ce3704a8cbeba9b4e97103, type: 3}
   - {fileID: 8300000, guid: 01544857a3ce3704a8cbeba9b4e97103, type: 3}
   - {fileID: 8300000, guid: 8eb0d463263a90248b90e22fabe56c21, type: 3}
-  loadingTapVolume: 1
+  loadingTapVolume: 0.5
   endLoadSound: {fileID: 8300000, guid: cf95ee0d210f8f34f8532f6ec0de5f44, type: 3}
-  endLoadVolume: 1
+  endLoadVolume: 0.5
   completedPercentageColor: {r: 0.25, g: 1, b: 0.42, a: 1}
   completionCelebrationSeconds: 1.1
   completionStarCount: 8

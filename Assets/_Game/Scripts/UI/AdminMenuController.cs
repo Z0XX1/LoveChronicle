@@ -42,6 +42,7 @@ namespace LoveChronicle.UI
         private RectTransform _pageViewport;
         private float _diaryViewportHeight = -1f;
         private bool _showAdminAchievements;
+        private AchievementIcons _achievementIcons;
 
         [Serializable] private sealed class TextPayload { public string text; }
         [Serializable] private sealed class Success { public bool success; }
@@ -184,6 +185,7 @@ namespace LoveChronicle.UI
 
         private void ShowAchievements()
         {
+            if (_achievementIcons == null) _achievementIcons = AchievementIcons.Load();
             var snapshot = _showAdminAchievements ? _dashboard.adminAchievements : _dashboard.playerAchievements;
             var profile = _showAdminAchievements ? "admin" : "wife";
             var profiles = _ui.Row(_content);
@@ -214,6 +216,13 @@ namespace LoveChronicle.UI
         {
             var card = _ui.Card(_content, "Achievement");
             var row = _ui.Row(card, 80);
+            var icon = _achievementIcons != null ? _achievementIcons.GetIcon(achievement, unlocked) : null;
+            if (icon != null)
+            {
+                var rect = AdminUi.Rect(row, "Icon");
+                AdminUi.Height(rect, 64, 64);
+                AdminUi.Image(rect, unlocked ? Color.white : AdminUi.Ink, icon).preserveAspect = true;
+            }
             var label = _ui.Label(row, achievement.Text, 32);
             AdminUi.Width(label.rectTransform, 0, 1);
             var action = unlocked ? "Забрать" : "Выдать";

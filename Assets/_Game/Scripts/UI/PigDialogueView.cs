@@ -1,4 +1,5 @@
 using System.Collections;
+using LoveChronicle.Audio;
 using TMPro;
 using UnityEngine;
 using UnityEngine.Events;
@@ -126,6 +127,12 @@ namespace LoveChronicle.UI
             }
 
             _knocks++;
+            GameAudioController.Play(_knocks switch
+            {
+                1 => GameSound.KnockFirst,
+                2 => GameSound.KnockSecond,
+                _ => GameSound.KnockThird
+            });
             _door.interactable = _knocks < 3;
             if (knockShakeSeconds <= 0f)
             {
@@ -257,6 +264,8 @@ namespace LoveChronicle.UI
             SetEmotion(emotion);
             _pigGroup.alpha = 0f;
             pig.gameObject.SetActive(true);
+            GameAudioController.StartDialogueMusic();
+            GameAudioController.Play(GameSound.DialogueEnter);
             var elapsed = 0f;
             while (elapsed < pigRevealSeconds)
             {
@@ -371,6 +380,7 @@ namespace LoveChronicle.UI
                     if (_selectedAnswer < 0)
                     {
                         _selectedAnswer = choice;
+                        GameAudioController.Play(GameSound.DialogueChoice);
                     }
                 });
                 button.interactable = false;
@@ -423,6 +433,7 @@ namespace LoveChronicle.UI
 
         public void DisableInput()
         {
+            GameAudioController.StopDialogueLetters();
             _door.interactable = false;
             _advance.interactable = false;
             exitButton.interactable = false;

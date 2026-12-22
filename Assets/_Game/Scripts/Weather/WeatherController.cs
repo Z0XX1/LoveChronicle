@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using TMPro;
 using LoveChronicle.Calendar;
+using LoveChronicle.Audio;
 using LoveChronicle.UI;
 using UnityEngine;
 using UnityEngine.Networking;
@@ -110,6 +111,7 @@ namespace LoveChronicle.Weather
         private bool _backgroundsInitialized;
         private float _nextSeasonCheck;
         private float _nextRemoteSyncAt;
+        private int _lastThunderEvent = -1;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetSession()
@@ -440,6 +442,7 @@ namespace LoveChronicle.Weather
         {
             var weather = CurrentKind;
             var night = IsNight;
+            GameAudioController.SetEnvironment(_season == WeatherSeason.Winter, night, weather);
             if (_backgroundsInitialized && _backgroundWeather == weather && _backgroundNight == night &&
                 _appliedSeason == _season)
             {
@@ -578,13 +581,28 @@ namespace LoveChronicle.Weather
 
             _material.SetVector(ConditionsId, _currentLook.Conditions);
             _material.SetVector(LightingId, _currentLook.Lighting);
-            _material.SetFloat(TimeId, Time.unscaledTime);
+            var weatherTime = Time.unscaledTime;
+            _material.SetFloat(TimeId, weatherTime);
+
+            // Match the lightning cycle in MainWeather and WeatherForeground.
+            if (_currentLook.Lighting.z > 0.001f && CurrentKind == WeatherKind.Thunderstorm)
+            {
+                const float lightningInterval = 7.6f;
+                var stormTime = weatherTime + 1.7f;
+                var eventIndex = Mathf.FloorToInt(stormTime / lightningInterval);
+                var flashClock = stormTime - eventIndex * lightningInterval;
+                if (eventIndex != _lastThunderEvent && flashClock < 0.25f)
+                {
+                    _lastThunderEvent = eventIndex;
+                    GameAudioController.PlayThunder();
+                }
+            }
 
             if (_foregroundMaterial != null)
             {
                 _foregroundMaterial.SetVector(ConditionsId, _currentLook.Conditions);
                 _foregroundMaterial.SetVector(LightingId, _currentLook.Lighting);
-                _foregroundMaterial.SetFloat(TimeId, Time.unscaledTime);
+                _foregroundMaterial.SetFloat(TimeId, weatherTime);
                 _foreground.enabled = _currentLook.Conditions.z > 0.001f || _currentLook.Lighting.x > 0.001f ||
                                      _currentLook.Lighting.y > 0.001f || _currentLook.Lighting.z > 0.001f ||
                                      _currentLook.Conditions.w > 0.001f;

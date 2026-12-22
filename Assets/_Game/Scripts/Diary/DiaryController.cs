@@ -3,6 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Text;
 using LoveChronicle.Calendar;
+using LoveChronicle.Audio;
 using LoveChronicle.Identity;
 using LoveChronicle.UI;
 using TMPro;
@@ -283,7 +284,11 @@ namespace LoveChronicle.Diary
                 button.targetGraphic = background;
                 button.transition = Selectable.Transition.None;
                 button.navigation = new Navigation { mode = Navigation.Mode.None };
-                button.onClick.AddListener(() => SelectDate(date));
+                button.onClick.AddListener(() =>
+                {
+                    GameAudioController.Play(GameSound.DiaryDay);
+                    SelectDate(date);
+                });
 
                 var label = CreateText("Label", row, $"День {day}", dayFontSize, DayInk, TextAlignmentOptions.Center);
                 label.enableAutoSizing = true;
@@ -539,7 +544,7 @@ namespace LoveChronicle.Diary
             textArea.gameObject.AddComponent<RectMask2D>();
             var inputText = CreateText("Text", textArea, string.Empty, 44f, Ink, TextAlignmentOptions.MidlineLeft);
             var placeholder = CreateText("Placeholder", textArea, "Название...", 44f, FaintInk, TextAlignmentOptions.MidlineLeft);
-            _nameInput = inputRect.gameObject.AddComponent<TMP_InputField>();
+            _nameInput = inputRect.gameObject.AddComponent<DiaryNameInputField>();
             _nameInput.targetGraphic = fieldImage;
             _nameInput.textViewport = textArea;
             _nameInput.textComponent = inputText;
@@ -554,7 +559,8 @@ namespace LoveChronicle.Diary
             _nameInput.shouldActivateOnSelect = false;
             _nameInput.restoreOriginalTextOnEscape = false;
             _nameInput.shouldHideMobileInput = true;
-            _nameInput.onValidateInput += (_, __, character) => DiaryLocalStore.IsNameCharacter(character) ? char.ToUpperInvariant(character) : '\0';
+            // Preserve the keyboard's casing while typing; normalize only the preview and saved name.
+            _nameInput.onValidateInput += (_, __, character) => DiaryLocalStore.IsNameCharacter(character) ? character : '\0';
             _nameInput.onValueChanged.AddListener(UpdateNamePreview);
             _nameInput.onSubmit.AddListener(_ => ConfirmName());
 
@@ -601,19 +607,16 @@ namespace LoveChronicle.Diary
         private void UpdateNamePreview(string value)
         {
             var filtered = DiaryLocalStore.FilterName(value);
-            if (filtered != value)
-            {
-                _nameInput.SetTextWithoutNotify(filtered);
-            }
-
-            _namePreview.SetTitle(filtered.Trim().Length > 0 ? filtered.Trim() : DiaryLocalStore.DefaultName);
+            var title = filtered.Trim();
+            _namePreview.SetTitle(title.Length > 0 ? title : DiaryLocalStore.DefaultName);
             _nameCounter.text = $"{filtered.Length}/{DiaryLocalStore.MaximumNameLength}";
-            _confirmNameButton.interactable = filtered.Trim().Length > 0;
+            _confirmNameButton.interactable = title.Length > 0;
         }
 
         private void ConfirmName()
         {
-            if (!_nameDialog.activeSelf || !_store.SetName(_nameInput.text))
+            var value = _nameInput.touchScreenKeyboard?.text ?? _nameInput.text;
+            if (!_nameDialog.activeSelf || !_store.SetName(value))
             {
                 return;
             }

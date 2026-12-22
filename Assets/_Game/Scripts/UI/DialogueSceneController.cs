@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Linq;
+using LoveChronicle.Audio;
 using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -102,6 +103,7 @@ namespace LoveChronicle.UI
                 _dialogue = null;
             }
             dialogueView.DisableInput();
+            GameAudioController.Play(GameSound.DialogueExit);
             SceneTransition.Load("Main", ScreenOrientation.Portrait, fadeSeconds, rotationIcon, rotationMessage);
         }
 

@@ -115,6 +115,26 @@ namespace LoveChronicle.UI
         public static bool IsPending(AchievementDefinition achievement, string profileId = null) =>
             PlayerPrefs.GetInt(Key(achievement, profileId), 0) == Pending;
 
+        private static string FirstCheckInDeferredKey(string profileId) => Key(FirstCheckIn, profileId) + ".calendarCelebration";
+
+        public static bool IsFirstCheckInDeferred(string profileId) =>
+            PlayerPrefs.GetInt(FirstCheckInDeferredKey(profileId), 0) == 1;
+
+        public static void DeferFirstCheckIn(string profileId)
+        {
+            if (IsUnlocked(FirstCheckIn, profileId) || IsFirstCheckInDeferred(profileId)) return;
+            PlayerPrefs.SetInt(FirstCheckInDeferredKey(profileId), 1);
+            PlayerPrefs.Save();
+        }
+
+        public static void CompleteFirstCheckIn(string profileId)
+        {
+            if (!IsFirstCheckInDeferred(profileId)) return;
+            PlayerPrefs.DeleteKey(FirstCheckInDeferredKey(profileId));
+            Unlock(FirstCheckIn, profileId);
+            PlayerPrefs.Save();
+        }
+
         public static void Unlock(AchievementDefinition achievement, string profileId = null)
         {
             if (IsUnlocked(achievement, profileId)) return;
@@ -128,6 +148,7 @@ namespace LoveChronicle.UI
 
         public static void RestoreFromHistory(AchievementDefinition achievement, string profileId)
         {
+            if (achievement.Id == FirstCheckIn.Id && IsFirstCheckInDeferred(profileId)) return;
             if (WasReset(achievement, profileId ?? CurrentProfile)) return;
 #if UNITY_EDITOR
             if (PlayerPrefs.GetInt(Key(achievement, profileId) + ".testReset", 0) == 1) return;
@@ -143,6 +164,7 @@ namespace LoveChronicle.UI
             {
                 var key = Key(achievement, profile);
                 PlayerPrefs.DeleteKey(key);
+                if (achievement.Id == FirstCheckIn.Id) PlayerPrefs.DeleteKey(FirstCheckInDeferredKey(profile));
                 PlayerPrefs.SetInt(key + ".testReset", 1);
             }
             PlayerPrefs.Save();
@@ -203,6 +225,7 @@ namespace LoveChronicle.UI
                 if (!reset && snapshot.RevocationGeneration(achievement.Id) <= previous.generation) continue;
                 var key = Key(achievement, profileId);
                 PlayerPrefs.DeleteKey(key);
+                if (achievement.Id == FirstCheckIn.Id) PlayerPrefs.DeleteKey(FirstCheckInDeferredKey(profileId));
 #if UNITY_EDITOR
                 PlayerPrefs.DeleteKey(key + ".testReset");
 #endif
@@ -212,6 +235,7 @@ namespace LoveChronicle.UI
             var unlocked = new HashSet<string>(snapshot.unlockedIds, StringComparer.Ordinal);
             foreach (var achievement in snapshot.definitions)
             {
+                if (achievement.Id == FirstCheckIn.Id && IsFirstCheckInDeferred(profileId)) continue;
                 if (!unlocked.Contains(achievement.Id) || IsUnlocked(achievement, profileId)) continue;
 #if UNITY_EDITOR
                 if (PlayerPrefs.GetInt(Key(achievement, profileId) + ".testReset", 0) == 1)

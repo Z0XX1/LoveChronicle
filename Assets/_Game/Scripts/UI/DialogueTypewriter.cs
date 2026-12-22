@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using LoveChronicle.Audio;
 using TMPro;
 using UnityEngine;
 
@@ -20,6 +21,7 @@ namespace LoveChronicle.UI
             {
                 if (skip != null && skip())
                 {
+                    GameAudioController.StopDialogueLetters();
                     break;
                 }
 
@@ -27,6 +29,14 @@ namespace LoveChronicle.UI
                 var next = Mathf.Min(totalCharacters, Mathf.FloorToInt(elapsed * charactersPerSecond));
                 if (next != visibleCharacters)
                 {
+                    for (var i = visibleCharacters; i < next; i++)
+                    {
+                        if (!char.IsWhiteSpace(label.textInfo.characterInfo[i].character))
+                        {
+                            GameAudioController.PlayDialogueLetter();
+                            break;
+                        }
+                    }
                     label.maxVisibleCharacters = next;
                     visibleCharacters = next;
                 }

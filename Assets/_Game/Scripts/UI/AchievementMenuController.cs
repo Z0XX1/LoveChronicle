@@ -19,6 +19,7 @@ namespace LoveChronicle.UI
 
         private static readonly Color HeadingInk = new Color32(214, 184, 147, 255);
         private static readonly Color EntryInk = new Color32(117, 86, 64, 255);
+        private static readonly Color LockedInk = new Color32(153, 123, 99, 255);
         private Button _button;
         private CanvasGroup _overlay;
         private RectTransform _safeArea, _panel, _content;
@@ -26,6 +27,7 @@ namespace LoveChronicle.UI
         private Coroutine _fade;
         private bool _open;
         private AchievementNotification _notification;
+        private AchievementIcons _icons;
 
         private void Awake() => _button = GetComponent<Button>();
 
@@ -37,6 +39,7 @@ namespace LoveChronicle.UI
 
         private void Start()
         {
+            _icons = AchievementIcons.Load();
             _notification = AchievementNotification.Create(plaqueSprite, font, new Vector2(1080, 2340));
         }
 
@@ -223,25 +226,29 @@ namespace LoveChronicle.UI
             var size = AchievementPlaqueLayout.Size(plaqueSprite);
             AdminUi.Height(row, size.y, size.x);
             AdminUi.Image(row, unlocked ? Color.white : new Color(0.88f, 0.84f, 0.78f, 1), plaqueSprite);
+            var icon = _icons != null ? _icons.GetIcon(achievement, unlocked) : null;
+            var iconImage = AchievementPlaqueLayout.CreateIcon(row);
+            AchievementPlaqueLayout.SetIcon(iconImage, icon);
+            iconImage.color = unlocked ? Color.white : LockedInk;
             var text = AdminUi.Rect(row, "Description").gameObject.AddComponent<TextMeshProUGUI>();
             AchievementPlaqueLayout.ConfigureText(text, font);
+            AchievementPlaqueLayout.SetTextArea(text, icon != null);
             text.text = unlocked ? achievement.Text : "???";
-            text.color = unlocked ? EntryInk : new Color32(153, 123, 99, 255);
+            text.color = unlocked ? EntryInk : LockedInk;
         }
     }
 
     internal static class AchievementPlaqueLayout
     {
         private const float PixelScale = 6.4f;
+        private const float IconPixelScale = 3.2f;
+        private const float IconColumnWidth = 108f;
 
         public static Vector2 Size(Sprite sprite) => sprite.rect.size * PixelScale;
 
         public static void ConfigureText(TMP_Text text, TMP_FontAsset font)
         {
-            AdminUi.Stretch(text.rectTransform);
-            // Center within the light interior of the 119 x 24 plaque, accounting for its asymmetric border and shadow.
-            text.rectTransform.offsetMin = new Vector2(8, 6) * PixelScale;
-            text.rectTransform.offsetMax = -new Vector2(7, 5) * PixelScale;
+            SetTextArea(text, false);
             text.font = font;
             text.fontSize = 40;
             text.enableAutoSizing = true;
@@ -250,6 +257,31 @@ namespace LoveChronicle.UI
             text.alignment = TextAlignmentOptions.MidlineGeoAligned;
             text.overflowMode = TextOverflowModes.Ellipsis;
             text.raycastTarget = false;
+        }
+
+        public static void SetTextArea(TMP_Text text, bool hasIcon)
+        {
+            AdminUi.Stretch(text.rectTransform);
+            // Account for the light interior, asymmetric frame and icon column.
+            text.rectTransform.offsetMin = new Vector2(8 * PixelScale + (hasIcon ? IconColumnWidth : 0), 6 * PixelScale);
+            text.rectTransform.offsetMax = -new Vector2(7, 5) * PixelScale;
+        }
+
+        public static Image CreateIcon(Transform parent)
+        {
+            var rect = AdminUi.Rect(parent, "Icon");
+            rect.anchorMin = rect.anchorMax = new Vector2(0f, 0.5f);
+            rect.anchoredPosition = new Vector2(8 * PixelScale + IconColumnWidth * 0.5f - 8f, PixelScale * 0.5f);
+            var image = AdminUi.Image(rect, Color.white);
+            image.preserveAspect = true;
+            return image;
+        }
+
+        public static void SetIcon(Image image, Sprite sprite)
+        {
+            image.sprite = sprite;
+            image.gameObject.SetActive(sprite != null);
+            if (sprite != null) image.rectTransform.sizeDelta = sprite.rect.size * IconPixelScale;
         }
     }
 }

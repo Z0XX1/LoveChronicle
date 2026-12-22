@@ -1,0 +1,87 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &100000
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 400000}
+  - component: {fileID: 11400000}
+  m_Layer: 0
+  m_Name: GameAudio
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &400000
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 100000}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 100000}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f133d3dee2bf4a7db9b5ea41823dbf4f, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::LoveChronicle.Audio.GameAudioController
+  winterTracks:
+  - {fileID: 8300000, guid: 6548234e745d73a48902218899e1a20b, type: 3}
+  - {fileID: 8300000, guid: c199c9389a758a249875800dc879d55c, type: 3}
+  musicVolume: 0.0875
+  musicFadeSeconds: 3
+  dialogueMusic: {fileID: 8300000, guid: d26054f38b1bf924db24b2af64074369, type: 3}
+  dialogueMusicVolume: 0.0875
+  dialogueMusicFadeSeconds: 3
+  crickets: {fileID: 8300000, guid: a8813bf7ba8ebab4b89018dbfddd846e, type: 3}
+  cricketsVolume: 0.07
+  cricketDurationRange: {x: 3, y: 8}
+  cricketPauseRange: {x: 7, y: 16}
+  rain: {fileID: 8300000, guid: 8ab658b531af64a47affeeca77fb587e, type: 3}
+  rainVolume: 0.06
+  heavyRainVolume: 0.1
+  thunderClips:
+  - {fileID: 8300000, guid: 75e49802144d02d4294f6cdadf55e228, type: 3}
+  - {fileID: 8300000, guid: edc3cc5c90b252c4583a46c4c3673f6d, type: 3}
+  thunderVolume: 0.12
+  snowstorm: {fileID: 8300000, guid: a26ec8c1e5a17484095e178887c48ef6, type: 3}
+  snowstormVolume: 0.06
+  snowstormFadeSeconds: 3
+  button: {fileID: 8300000, guid: 50560180c6ac83d43ae2a1d8c43b47e2, type: 3}
+  dialogueLetter: {fileID: 8300000, guid: be60acf308037274c9e3c56d5d3826b7, type: 3}
+  dialogueChoice: {fileID: 8300000, guid: 491d747520d5a1d4997d03fb95aacffa, type: 3}
+  dialogueEnter: {fileID: 8300000, guid: cada37580fa42624dbdd3cfa2b19bde0, type: 3}
+  dialogueExit: {fileID: 8300000, guid: 857ef5d1943610742a455cb515c106dc, type: 3}
+  diaryDay: {fileID: 8300000, guid: 7990a3804a4ed8e45b7dacdcb23f9aa6, type: 3}
+  achievement: {fileID: 8300000, guid: 4bb6f95c122e62e4389cb2907d79ad03, type: 3}
+  toggle: {fileID: 8300000, guid: 955b7f6b801c52340814d4b7697f4e10, type: 3}
+  knockFirst: {fileID: 8300000, guid: 2f8f22e1ce0ed1a4695baf27c7f23ae2, type: 3}
+  knockSecond: {fileID: 8300000, guid: f09af5ae5cc60a34cbe60268ea2b211a, type: 3}
+  knockThird: {fileID: 8300000, guid: 769076a8252affa4a8be187e28f89b2f, type: 3}
+  numberOne: {fileID: 8300000, guid: 8d1ae625fdccb8648886dbb1479a1391, type: 3}
+  numberTwo: {fileID: 8300000, guid: 63c95cfb827148c4dbd459479616026c, type: 3}
+  numberThree: {fileID: 8300000, guid: d62f50ebcc2b7a840af1dbe9945f2b33, type: 3}
+  calendarConfetti: {fileID: 8300000, guid: a2eece32428cd6241b5466c070480c44, type: 3}
+  effectsVolume: 0.35
+  calendarEffectsVolume: 0.525
+  diaryDayVolume: 0.7
+  dialogueLetterVolume: 0.3

@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using LoveChronicle.Audio;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
@@ -16,6 +17,7 @@ namespace LoveChronicle.UI
         [SerializeField, Range(0.75f, 1f)] private float pressedScale = 0.9f;
         [SerializeField] private float pressSeconds = 0.06f;
         [SerializeField] private float releaseSeconds = 0.12f;
+        [SerializeField] private bool playClickSound = true;
 
         private RectTransform _rectTransform;
         private Button _button;
@@ -48,6 +50,7 @@ namespace LoveChronicle.UI
             {
                 if (eventData.button == PointerEventData.InputButton.Left)
                 {
+                    if (playClickSound) GameAudioController.Play(GameSound.Button);
                     Pressed?.Invoke(this);
                 }
                 AnimateScale(_restScale * pressedScale, pressSeconds);
