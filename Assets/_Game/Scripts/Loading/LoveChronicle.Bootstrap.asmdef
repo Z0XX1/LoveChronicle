@@ -1,0 +1,6 @@
+{
+    "name": "LoveChronicle.Bootstrap",
+    "rootNamespace": "LoveChronicle",
+    "references": ["HybridCLR.Runtime", "Unity.TextMeshPro", "UnityEngine.UI"],
+    "autoReferenced": true
+}

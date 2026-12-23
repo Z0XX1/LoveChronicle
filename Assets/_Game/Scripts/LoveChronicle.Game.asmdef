@@ -1,0 +1,6 @@
+{
+    "name": "LoveChronicle.Game",
+    "rootNamespace": "LoveChronicle",
+    "references": ["LoveChronicle.Bootstrap", "Unity.TextMeshPro", "Unity.InputSystem", "UnityEngine.UI"],
+    "autoReferenced": true
+}

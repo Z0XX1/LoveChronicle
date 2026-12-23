@@ -38,10 +38,12 @@ namespace LoveChronicle.Calendar
     [Serializable]
     public sealed class CalendarLocalState
     {
-        public int schemaVersion = 3;
+        public int schemaVersion = 4;
         public string profileId;
         public string deviceId;
         public int remainingDays;
+        public int confirmedCheckInCount;
+        public string lastConfirmedCheckInLocalDate;
         public long serverRevision;
         public string lastMarkedLocalDate;
         public string lastSuccessfulSyncUtc;
@@ -68,6 +70,7 @@ namespace LoveChronicle.Calendar
         public bool success;
         public string profileId;
         public int remainingDays;
+        public int checkInCount;
         public long revision;
         public string lastCheckInLocalDate;
         public string serverUtc;

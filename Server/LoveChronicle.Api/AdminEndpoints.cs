@@ -26,7 +26,7 @@ internal static class AdminEndpoints
 
         admin.MapGet("/dashboard", async (AdminRepository repo, CalendarRepository calendar, AchievementRepository achievements, CancellationToken ct) =>
         {
-            var state = await calendar.GetOrCreateStateAsync(Player, 365, ct);
+            var state = await calendar.GetOrCreateStateAsync(Player, 240, ct);
             return Results.Ok(new AdminDashboard(true, await repo.GetEnvironmentAsync(Player, ct), await repo.GetDiaryAsync(Player, ct),
                 await repo.GetDialoguesAsync(Player, false, ct), await repo.GetRunsAsync(Player, ct), await calendar.GetWelcomeDialogueAsync(Player, ct), state.RemainingDays,
                 await achievements.SynchronizeAsync(Player, -1, [], ct), await achievements.SynchronizeAsync("admin", -1, [], ct)));

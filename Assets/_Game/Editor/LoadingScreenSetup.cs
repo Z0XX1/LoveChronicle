@@ -70,7 +70,7 @@ namespace LoveChronicle.Editor
             EditorBuildSettings.scenes = new[]
             {
                 new EditorBuildSettingsScene(LoadingScenePath, true),
-                new EditorBuildSettingsScene(MainScenePath, true)
+                new EditorBuildSettingsScene(MainScenePath, false)
             };
 
             AssetDatabase.SaveAssets();
@@ -225,11 +225,9 @@ namespace LoveChronicle.Editor
             EditorSceneManager.SaveScene(scene, LoadingScenePath);
 
             var buildScenes = EditorBuildSettings.scenes.Where(item => item.enabled).ToArray();
-            if (buildScenes.Length < 2 ||
-                buildScenes[0].path != LoadingScenePath ||
-                buildScenes[1].path != MainScenePath)
+            if (buildScenes.Length == 0 || buildScenes[0].path != LoadingScenePath)
             {
-                throw new InvalidOperationException("Build Settings must start with Loading followed by Main.");
+                throw new InvalidOperationException("Build Settings must start with the Loading bootstrap.");
             }
 
             Debug.Log("LoveChronicle loading validation passed: stall frame 8, taps 9 -> 10 -> 11 -> 12.");

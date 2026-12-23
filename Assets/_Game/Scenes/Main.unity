@@ -239,7 +239,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 58aa24eddc4c3b94b9a13e1c23bbb526, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::LoveChronicle.Calendar.SwingEasterEggController
+  m_EditorClassIdentifier: LoveChronicle.Game::LoveChronicle.Calendar.SwingEasterEggController
   secretId: secretSwing
   requiredClicks: 3
   maximumClickIntervalSeconds: 3
@@ -310,7 +310,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: 365
+  m_text: 240
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 82a4c9137390b2345944117b0d100634, type: 2}
   m_sharedMaterial: {fileID: -1608651796010083451, guid: 82a4c9137390b2345944117b0d100634, type: 2}
@@ -458,7 +458,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 0f51dad532e04b45ad5501cd092f9056, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::LoveChronicle.UI.LeftPageSlider
+  m_EditorClassIdentifier: LoveChronicle.Game::LoveChronicle.UI.LeftPageSlider
   page: {fileID: 532467986}
   mainPage: {fileID: 267190120}
   handle: {fileID: 51879131}
@@ -642,7 +642,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 6fed5d44fcf7475eb5dd80faf00a2958, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::LoveChronicle.UI.PeriodicSpriteAnimator
+  m_EditorClassIdentifier: LoveChronicle.Game::LoveChronicle.UI.PeriodicSpriteAnimator
   targetImage: {fileID: 1682908539}
   frames:
   - {fileID: -5673668375663165111, guid: 7749e3f525bcc6f479b40074d6b81b7a, type: 3}
@@ -666,7 +666,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: c4a2fa26cb95496682f50ddc7ebd88b8, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::LoveChronicle.Diary.DiaryController
+  m_EditorClassIdentifier: LoveChronicle.Game::LoveChronicle.Diary.DiaryController
   font: {fileID: 11400000, guid: 82a4c9137390b2345944117b0d100634, type: 2}
   entryFont: {fileID: 11400000, guid: 855ceb45ed14b7141a238ae124071d41, type: 2}
   calendar: {fileID: 834586623}
@@ -968,7 +968,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: a5cb525d6e7653f4899f361b96ba544b, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::LoveChronicle.UI.LogoSwordAnimator
+  m_EditorClassIdentifier: LoveChronicle.Game::LoveChronicle.UI.LogoSwordAnimator
   swordImage: {fileID: 165878679}
   frames:
   - {fileID: -1218485418444920887, guid: cb2facd12fd24b2418134534b6e8f4ba, type: 3}
@@ -1205,7 +1205,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 80f479cb79e44e7b91dc6bb5b35c8ac8, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::LoveChronicle.Weather.WeatherController
+  m_EditorClassIdentifier: LoveChronicle.Game::LoveChronicle.Weather.WeatherController
   weatherOverlay: {fileID: 2101000003}
   skyBackground: {fileID: 826776407}
   sunSprite: {fileID: 8711881684830117064, guid: a71c7441ea943784489f4946ebbdeb43, type: 3}
@@ -1471,7 +1471,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 7d8e83b8b37c40fbb4f77c7a2b82f9b6, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::LoveChronicle.UI.PageDragSurface
+  m_EditorClassIdentifier: LoveChronicle.Game::LoveChronicle.UI.PageDragSurface
   slider: {fileID: 51879132}
   minimumStartXNormalized: 0.65
 --- !u!114 &532467988
@@ -1590,7 +1590,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 824e2a838c3d5c449be05a282458abb1, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::LoveChronicle.UI.PressableButtonAnimator
+  m_EditorClassIdentifier: LoveChronicle.Game::LoveChronicle.UI.PressableButtonAnimator
   pressedScale: 0.9
   pressSeconds: 0.06
   releaseSeconds: 0.12
@@ -1860,11 +1860,11 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 107f95d6075c5d648b2b5dae322816e8, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::LoveChronicle.Calendar.CalendarController
+  m_EditorClassIdentifier: LoveChronicle.Game::LoveChronicle.Calendar.CalendarController
   apiBaseUrl: http://127.0.0.1:5078
   androidDevelopmentApiBaseUrl: http://192.168.1.167:5078
   profileId: wife
-  initialRemainingDays: 365
+  initialRemainingDays: 240
   syncIntervalSeconds: 1800
   requestTimeoutSeconds: 12
   titleText: {fileID: 0}
@@ -1956,7 +1956,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 824e2a838c3d5c449be05a282458abb1, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::LoveChronicle.UI.PressableButtonAnimator
+  m_EditorClassIdentifier: LoveChronicle.Game::LoveChronicle.UI.PressableButtonAnimator
   pressedScale: 0.9
   pressSeconds: 0.06
   releaseSeconds: 0.12
@@ -2053,7 +2053,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 086adaf9a2664705a5748ff38fe7cbe4, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::LoveChronicle.UI.DialogueSceneButton
+  m_EditorClassIdentifier: LoveChronicle.Game::LoveChronicle.UI.DialogueSceneButton
   fadeSeconds: 1
   rotationIcon: {fileID: 9004790262527645684, guid: 4ee210a76fea09241ba216132ae74fb4, type: 3}
   rotationMessage: {fileID: 1613445213299786340, guid: 4ee210a76fea09241ba216132ae74fb4, type: 3}
@@ -2117,7 +2117,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: 365
+  m_text: 240
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 82a4c9137390b2345944117b0d100634, type: 2}
   m_sharedMaterial: {fileID: -1608651796010083451, guid: 82a4c9137390b2345944117b0d100634, type: 2}
@@ -2247,7 +2247,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 824e2a838c3d5c449be05a282458abb1, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::LoveChronicle.UI.PressableButtonAnimator
+  m_EditorClassIdentifier: LoveChronicle.Game::LoveChronicle.UI.PressableButtonAnimator
   pressedScale: 0.9
   pressSeconds: 0.06
   releaseSeconds: 0.12
@@ -2488,7 +2488,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 824e2a838c3d5c449be05a282458abb1, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::LoveChronicle.UI.PressableButtonAnimator
+  m_EditorClassIdentifier: LoveChronicle.Game::LoveChronicle.UI.PressableButtonAnimator
   pressedScale: 0.9
   pressSeconds: 0.06
   releaseSeconds: 0.12
@@ -2585,7 +2585,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 06c3c9b595a94b9090faf7aec1ef5e4d, type: 3}
   m_Name:
-  m_EditorClassIdentifier: Assembly-CSharp::LoveChronicle.UI.AchievementMenuController
+  m_EditorClassIdentifier: LoveChronicle.Game::LoveChronicle.UI.AchievementMenuController
   windowSprite: {fileID: 4031938839486288314, guid: 4d7f631e045285b489daef7028554c36, type: 3}
   plaqueSprite: {fileID: 167310903627968709, guid: 4d7f631e045285b489daef7028554c36, type: 3}
   closeSprite: {fileID: 9179613501801787214, guid: 65ad7a0a091de724db35e2bf1f8a6a6a, type: 3}
@@ -2931,7 +2931,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 824e2a838c3d5c449be05a282458abb1, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::LoveChronicle.UI.PressableButtonAnimator
+  m_EditorClassIdentifier: LoveChronicle.Game::LoveChronicle.UI.PressableButtonAnimator
   pressedScale: 0.9
   pressSeconds: 0.06
   releaseSeconds: 0.12
@@ -2999,7 +2999,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 0d635f861b020aa48b3ca77199b0f630, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::LoveChronicle.UI.SafeAreaFitter
+  m_EditorClassIdentifier: LoveChronicle.Bootstrap::LoveChronicle.UI.SafeAreaFitter
 --- !u!1 &1825226232
 GameObject:
   m_ObjectHideFlags: 0
@@ -3849,7 +3849,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 824e2a838c3d5c449be05a282458abb1, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::LoveChronicle.UI.PressableButtonAnimator
+  m_EditorClassIdentifier: LoveChronicle.Game::LoveChronicle.UI.PressableButtonAnimator
   pressedScale: 0.9
   pressSeconds: 0.06
   releaseSeconds: 0.12
@@ -3946,7 +3946,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: cce7d8e4c5c64ae1b5b3b367439a81b9, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::LoveChronicle.UI.SettingsMenuController
+  m_EditorClassIdentifier: LoveChronicle.Game::LoveChronicle.UI.SettingsMenuController
   windowSprite: {fileID: 6329191002579535214, guid: e88a527d5edfd3841b65e76097ad75ea, type: 3}
   lineSprite: {fileID: -895084220906783397, guid: 62c5b24041353f44c96e202b8dd214b4, type: 3}
   toggleOnSprite: {fileID: 4801599493289577666, guid: 26d339d2057fdc64d80513581c5db1d1, type: 3}

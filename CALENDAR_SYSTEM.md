@@ -1,5 +1,7 @@
 # LoveChronicle — механика календаря
 
+> Исторический документ. Актуальные правила, файлы и настройки календаря описаны в [docs/calendar-diary.md](docs/calendar-diary.md).
+
 ## Что реализовано
 
 - На главном экране используется `calendarywindowUIFINALE.png`, шрифт `PixCyrillic.ttf` и состояния `buttonmainFINALEstatic/pressed.png`.

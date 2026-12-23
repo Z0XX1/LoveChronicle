@@ -20,6 +20,9 @@ services:
       LOVECHRONICLE_DB: Host=postgres;Port=5432;Database=lovechronicle;Username=lovechronicle;Password=${POSTGRES_PASSWORD:-lovechronicle-local}
       LOVECHRONICLE_ADMIN_KEY: ${LOVECHRONICLE_ADMIN_KEY:-change-me-before-hosting}
       LOVECHRONICLE_ENFORCE_DEVICE_ACCESS: ${LOVECHRONICLE_ENFORCE_DEVICE_ACCESS:-false}
+      LOVECHRONICLE_UPDATES_DIR: /updates
+    volumes:
+      - ./Updates:/updates:ro
     ports:
       - "5078:8080"
     depends_on:

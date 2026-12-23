@@ -20,7 +20,7 @@ namespace LoveChronicle.Calendar
         [SerializeField, Tooltip("Optional API URL for Android development builds on the local network.")]
         private string androidDevelopmentApiBaseUrl;
         [SerializeField] private string profileId = "wife";
-        [SerializeField] private int initialRemainingDays = 365;
+        [SerializeField] private int initialRemainingDays = 240;
         [SerializeField] private float syncIntervalSeconds = 1800f;
         [SerializeField] private int requestTimeoutSeconds = 12;
 
@@ -123,10 +123,10 @@ namespace LoveChronicle.Calendar
             _state = _store.LoadOrCreate();
             _state.deviceId = DeviceIdentity.DeviceId;
             _store.Save(_state);
-            if (!string.IsNullOrEmpty(_state.lastMarkedLocalDate))
-                AchievementProgress.RestoreFromHistory(AchievementProgress.FirstCheckIn, _state.profileId);
+            RestoreCalendarAchievements();
             if (DialogueProgress.Load(_state.profileId) != null)
                 AchievementProgress.RestoreFromHistory(AchievementProgress.WelcomeDialogue, _state.profileId);
+            RemoteGameProgress.RestoreDialogueAchievements();
 #if UNITY_ANDROID && !UNITY_EDITOR && DEVELOPMENT_BUILD
             if (!string.IsNullOrWhiteSpace(androidDevelopmentApiBaseUrl)) apiBaseUrl = androidDevelopmentApiBaseUrl;
 #endif
@@ -309,6 +309,7 @@ namespace LoveChronicle.Calendar
             _state.remainingDays = Mathf.Max(0, _state.remainingDays - 1);
             _store.Save(_state);
             AchievementProgress.DeferFirstCheckIn(_state.profileId);
+            RestoreCalendarAchievements();
             _lastSyncError = string.Empty;
 
             Render();
@@ -441,6 +442,9 @@ namespace LoveChronicle.Calendar
             ApplyServerSecrets(response.secrets ?? Array.Empty<SecretProgress>());
             DialogueProgress.ApplyServerProgress(response.welcomeDialogue, _state.profileId);
             _state.remainingDays = Mathf.Max(0, response.remainingDays);
+            _state.confirmedCheckInCount = Mathf.Max(_state.confirmedCheckInCount, response.checkInCount);
+            if (response.checkInCount > 0)
+                _state.lastConfirmedCheckInLocalDate = response.lastCheckInLocalDate;
             _state.serverRevision = Math.Max(0, response.revision);
 
             if (!string.IsNullOrWhiteSpace(response.lastCheckInLocalDate) &&
@@ -451,9 +455,21 @@ namespace LoveChronicle.Calendar
 
             _state.lastSuccessfulSyncUtc = DateTime.UtcNow.ToString("O", CultureInfo.InvariantCulture);
             _store.Save(_state);
-            if (!string.IsNullOrEmpty(_state.lastMarkedLocalDate))
-                AchievementProgress.RestoreFromHistory(AchievementProgress.FirstCheckIn, _state.profileId);
+            RestoreCalendarAchievements();
+            RemoteGameProgress.RestoreDialogueAchievements();
             SecretsChanged?.Invoke();
+        }
+
+        private void RestoreCalendarAchievements()
+        {
+            var pendingCount = _state.pendingCheckIns.Where(item => item != null &&
+                    (string.IsNullOrEmpty(_state.lastConfirmedCheckInLocalDate) ||
+                     string.CompareOrdinal(item.localDate, _state.lastConfirmedCheckInLocalDate) > 0))
+                .Select(item => item.localDate).Distinct().Count();
+            var count = _state.confirmedCheckInCount + pendingCount;
+            // Previously saved clients only retained the last marked date.
+            if (!string.IsNullOrEmpty(_state.lastMarkedLocalDate)) count = Mathf.Max(1, count);
+            AchievementProgress.RestoreCalendarMilestones(count, _state.profileId);
         }
 
         private void ApplyServerSecrets(IEnumerable<SecretProgress> serverSecrets)

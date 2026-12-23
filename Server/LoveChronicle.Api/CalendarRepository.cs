@@ -121,6 +121,18 @@ public sealed class CalendarRepository(NpgsqlDataSource dataSource)
 
             ALTER TABLE diary_names ADD COLUMN IF NOT EXISTS admin_edit_id text NULL;
             ALTER TABLE diary_entries ADD COLUMN IF NOT EXISTS admin_edit_id text NULL;
+
+            -- Migrate the old default countdown while preserving recorded days and manual overrides.
+            WITH counts AS (
+                SELECT s.profile_id, count(c.event_id)::integer AS check_ins
+                FROM calendar_state s LEFT JOIN calendar_check_ins c ON c.profile_id=s.profile_id
+                GROUP BY s.profile_id
+            )
+            UPDATE calendar_state s SET remaining_days=GREATEST(0,240-counts.check_ins),
+                revision=s.revision+1, updated_at=now()
+            FROM counts WHERE s.profile_id=counts.profile_id
+                AND s.remaining_days=365-counts.check_ins AND s.remaining_days>0
+                AND NOT EXISTS (SELECT 1 FROM calendar_admin_changes a WHERE a.profile_id=s.profile_id);
             """;
 
         await using var command = dataSource.CreateCommand(sql);
@@ -500,7 +512,7 @@ public sealed class CalendarRepository(NpgsqlDataSource dataSource)
         await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
         await using var transaction = await connection.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
 
-        await EnsureProfileAsync(connection, transaction, profileId, 365, cancellationToken);
+        await EnsureProfileAsync(connection, transaction, profileId, 240, cancellationToken);
 
         const string previousSql = """
             SELECT is_unlocked
@@ -813,7 +825,8 @@ public sealed class CalendarRepository(NpgsqlDataSource dataSource)
         CancellationToken cancellationToken)
     {
         var sql = """
-            SELECT profile_id, remaining_days, revision, last_check_in_local_date, updated_at
+            SELECT profile_id, remaining_days, revision, last_check_in_local_date, updated_at,
+                (SELECT count(*) FROM calendar_check_ins WHERE profile_id = @profileId)
             FROM calendar_state
             WHERE profile_id = @profileId
             """ + (forUpdate ? " FOR UPDATE;" : ";");
@@ -832,7 +845,8 @@ public sealed class CalendarRepository(NpgsqlDataSource dataSource)
             reader.GetInt32(1),
             reader.GetInt64(2),
             reader.IsDBNull(3) ? null : reader.GetFieldValue<DateOnly>(3),
-            ToDateTimeOffset(reader.GetDateTime(4)));
+            ToDateTimeOffset(reader.GetDateTime(4)),
+            checked((int)reader.GetInt64(5)));
     }
 
     private static async Task<IReadOnlyList<SecretProgress>> ReadSecretsAsync(
@@ -882,7 +896,8 @@ public sealed class CalendarRepository(NpgsqlDataSource dataSource)
             DateTimeOffset.UtcNow.ToString("O"),
             acknowledgedEventIds,
             secrets,
-            acknowledgedSecretEventIds);
+            acknowledgedSecretEventIds,
+            CheckInCount: state.CheckInCount);
     }
 
     private static DateTimeOffset ToDateTimeOffset(DateTime value)

@@ -101,7 +101,7 @@ namespace LoveChronicle.Audio
             {
                 if (_instance == null)
                 {
-                    var prefab = Resources.Load<GameObject>("GameAudio");
+                    var prefab = LoveChronicle.Loading.GameUpdateLoader.LoadAsset<GameObject>("GameAudio");
                     if (prefab != null) Instantiate(prefab).name = prefab.name;
                 }
                 return _instance;

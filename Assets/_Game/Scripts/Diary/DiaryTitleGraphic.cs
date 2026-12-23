@@ -7,7 +7,7 @@ namespace LoveChronicle.Diary
     [RequireComponent(typeof(CanvasRenderer))]
     public sealed class DiaryTitleGraphic : MaskableGraphic
     {
-        private const string Alphabet = "АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ0123456789!/";
+        private const string Alphabet = "АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ0123456789!/%";
         private const int CellSize = 7;
         private const int LogicalHeight = 8;
 
@@ -58,6 +58,11 @@ namespace LoveChronicle.Diary
             var slashY = source.height - 3 * CellSize;
             for (var pixel = 0; pixel < 5; pixel++)
                 pixels[(slashY + 1 + pixel) * source.width + slashX + 1 + pixel] = Color.white;
+            var percentX = 12 * CellSize;
+            for (var pixel = 0; pixel < 5; pixel++)
+                pixels[(slashY + 1 + pixel) * source.width + percentX + 1 + pixel] = Color.white;
+            pixels[(slashY + 5) * source.width + percentX + 1] = Color.white;
+            pixels[(slashY + 1) * source.width + percentX + 5] = Color.white;
             for (var index = 0; index < Alphabet.Length; index++)
             {
                 var row = index < 19 ? 0 : index < 33 ? 1 : 2;

@@ -1,0 +1,68 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8da0b11d45fe4bcabe80d1dab1195ef6, type: 3}
+  m_Name: AchievementIcons
+  m_EditorClassIdentifier: LoveChronicle.Game::LoveChronicle.UI.AchievementIcons
+  lockedIcon: {fileID: -3846330120125846787, guid: 3fdb261aa5b35024db7c1dc7cdf6fbf2, type: 3}
+  icons:
+  - id: welcome_dialogue
+    icon: {fileID: -583522499185393348, guid: 51e3482ac67136940bacdf644fa55979, type: 3}
+  - id: dialogues_5
+    icon: {fileID: -6613523902951361019, guid: 51e3482ac67136940bacdf644fa55979, type: 3}
+  - id: dialogues_20
+    icon: {fileID: 131097463344116575, guid: 51e3482ac67136940bacdf644fa55979, type: 3}
+  - id: first_check_in
+    icon: {fileID: -1289013864736245458, guid: 51e3482ac67136940bacdf644fa55979, type: 3}
+  - id: check_ins_10
+    icon: {fileID: -5013702236834148055, guid: 51e3482ac67136940bacdf644fa55979, type: 3}
+  - id: check_ins_25
+    icon: {fileID: 4433053827706117199, guid: 51e3482ac67136940bacdf644fa55979, type: 3}
+  - id: first_diary
+    icon: {fileID: -6892542349518055877, guid: 51e3482ac67136940bacdf644fa55979, type: 3}
+  - id: clear_night
+    icon: {fileID: -26866941550013496, guid: 51e3482ac67136940bacdf644fa55979, type: 3}
+  - id: first_snow
+    icon: {fileID: -7837277928097143498, guid: 51e3482ac67136940bacdf644fa55979, type: 3}
+  - id: cipher_1
+    icon: {fileID: -8087705218341072570, guid: 51e3482ac67136940bacdf644fa55979, type: 3}
+  - id: first_money
+    icon: {fileID: 149890125993957226, guid: 51e3482ac67136940bacdf644fa55979, type: 3}
+  - id: first_ticket
+    icon: {fileID: 6781806745526407685, guid: 51e3482ac67136940bacdf644fa55979, type: 3}
+  - id: check_ins_50
+    icon: {fileID: -5954713818975909889, guid: 51e3482ac67136940bacdf644fa55979, type: 3}
+  - id: check_ins_100
+    icon: {fileID: 8847840169755581377, guid: 51e3482ac67136940bacdf644fa55979, type: 3}
+  - id: dialogues_35
+    icon: {fileID: 894155193256419695, guid: 51e3482ac67136940bacdf644fa55979, type: 3}
+  - id: dialogues_50
+    icon: {fileID: -6162760486554049420, guid: 51e3482ac67136940bacdf644fa55979, type: 3}
+  - id: cipher_3
+    icon: {fileID: -1593146633821431348, guid: 51e3482ac67136940bacdf644fa55979, type: 3}
+  - id: swing
+    icon: {fileID: 7013473806833749159, guid: 51e3482ac67136940bacdf644fa55979, type: 3}
+  - id: first_gems
+    icon: {fileID: -4697593440671361006, guid: 51e3482ac67136940bacdf644fa55979, type: 3}
+  - id: shake_snow
+    icon: {fileID: 190279983778108773, guid: 51e3482ac67136940bacdf644fa55979, type: 3}
+  - id: check_ins_180
+    icon: {fileID: -8045227951347031655, guid: 51e3482ac67136940bacdf644fa55979, type: 3}
+  - id: final_check_in
+    icon: {fileID: -6764329805349026531, guid: 51e3482ac67136940bacdf644fa55979, type: 3}
+  - id: dialogues_100
+    icon: {fileID: -3416426955626863994, guid: 51e3482ac67136940bacdf644fa55979, type: 3}
+  - id: dialogues_200
+    icon: {fileID: 7115209909613086384, guid: 51e3482ac67136940bacdf644fa55979, type: 3}
+  - id: cipher_7
+    icon: {fileID: -8984786513378895920, guid: 51e3482ac67136940bacdf644fa55979, type: 3}
+  - id: minigames
+    icon: {fileID: -3688057695475032496, guid: 51e3482ac67136940bacdf644fa55979, type: 3}

@@ -50,6 +50,13 @@ namespace LoveChronicle.UI
         public static AuthoredDialogue NextDialogue => Array.Find(State.dialogues, script => script.published && FindRun(script.id) is { completed: false }) ??
             Array.Find(State.dialogues, script => script.published && FindRun(script.id)?.completed != true);
         public static AuthoredRun FindRun(string dialogueId) => Array.Find(State.runs, run => run.dialogueId == dialogueId);
+        public static void RestoreDialogueAchievements()
+        {
+            var completed = State.runs.Where(run => run.completed).Select(run => run.dialogueId).Distinct().Count();
+            if (DialogueProgress.Load() != null)
+                completed++;
+            AchievementProgress.RestoreDialogueMilestones(completed);
+        }
 
         public static AuthoredRun Begin(AuthoredDialogue script)
         {
@@ -71,6 +78,7 @@ namespace LoveChronicle.UI
             run.stepCount++;
             run.completed = string.IsNullOrEmpty(run.currentNodeId);
             Save();
+            if (run.completed) RestoreDialogueAchievements();
         }
 
         public static IEnumerator Sync(EnvironmentReport environment = null)
@@ -111,6 +119,7 @@ namespace LoveChronicle.UI
                     }
                 }
                 Save();
+                RestoreDialogueAchievements();
             }
             finally { if (generation == _syncGeneration) _syncing = false; }
         }

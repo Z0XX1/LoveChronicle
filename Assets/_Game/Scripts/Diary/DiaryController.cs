@@ -81,6 +81,7 @@ namespace LoveChronicle.Diary
             }
             _dirty = true;
             SaveIfDirty();
+            RestoreDiaryAchievement();
             BuildInterface();
             _input.onValueChanged.AddListener(OnEntryChanged);
             _input.onEndEdit.AddListener(_ => SaveIfDirty());
@@ -211,6 +212,7 @@ namespace LoveChronicle.Diary
 
             _dirty = true;
             SaveIfDirty();
+            RestoreDiaryAchievement();
             RebuildDays();
             if (wasLatest && !_input.isFocused)
             {
@@ -218,6 +220,21 @@ namespace LoveChronicle.Diary
             }
 
             UpdateEntryAccess();
+        }
+
+        private void RestoreDiaryAchievement()
+        {
+            if (_previewMode) return;
+            var today = GameDayClock.CurrentDayId;
+            foreach (var entry in _store.State.entries)
+            {
+                if (string.CompareOrdinal(entry.localDate, today) < 0 && !string.IsNullOrWhiteSpace(entry.text) &&
+                    (string.IsNullOrEmpty(entry.baseEditId) || entry.editId != entry.baseEditId))
+                {
+                    AchievementProgress.RestoreFromHistory(AchievementProgress.FirstDiary, DeviceIdentity.ProfileId);
+                    return;
+                }
+            }
         }
 
         private void SelectDate(string date, bool revealSelected = false)
@@ -412,6 +429,7 @@ namespace LoveChronicle.Diary
                     var previousNameRevision = _store.State.name?.baseEditId;
                     var previousEntryRevision = _store.GetAdminRevision(_selectedDate);
                     _store.Merge(response, sent, sentName);
+                    RestoreDiaryAchievement();
                     if (_nameDialog.activeSelf && !string.IsNullOrEmpty(_store.State.name?.baseEditId) &&
                         _store.State.name.baseEditId != previousNameRevision)
                     {

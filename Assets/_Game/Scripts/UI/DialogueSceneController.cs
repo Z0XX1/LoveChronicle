@@ -166,6 +166,7 @@ namespace LoveChronicle.UI
             _finishingWelcome = true;
             dialogueView.DisableInput();
             DialogueProgress.Complete(outcome);
+            RemoteGameProgress.RestoreDialogueAchievements();
             yield return new WaitForSecondsRealtime(1f);
             if (AchievementProgress.IsPending(AchievementProgress.WelcomeDialogue))
             {

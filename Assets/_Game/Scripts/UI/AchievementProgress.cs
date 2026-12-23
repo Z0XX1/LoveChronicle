@@ -7,18 +7,25 @@ using UnityEngine;
 
 namespace LoveChronicle.UI
 {
+    public enum AchievementRarity { Common, Rare, Legendary }
+
     [Serializable]
     public sealed class AchievementDefinition
     {
         public string id;
         public string text;
+        public string title;
+        public AchievementRarity rarity;
         public string Id => id;
-        public string Text => text?.TrimEnd('.') ?? string.Empty;
+        public string Text => text ?? string.Empty;
+        public string Title => string.IsNullOrEmpty(title) ? Text : title;
 
-        public AchievementDefinition(string id, string text)
+        public AchievementDefinition(string id, string title, string text, AchievementRarity rarity)
         {
             this.id = id;
             this.text = text;
+            this.title = title;
+            this.rarity = rarity;
         }
     }
 
@@ -53,11 +60,68 @@ namespace LoveChronicle.UI
     public static class AchievementProgress
     {
         public static readonly AchievementDefinition WelcomeDialogue = new AchievementDefinition(
-            "welcome_dialogue", "Пройти вступительный диалог со свинкой");
+            "welcome_dialogue", "Добро пожаловать!", "Впервые встретиться со свинкой", AchievementRarity.Common);
+        public static readonly AchievementDefinition Dialogues5 = new AchievementDefinition(
+            "dialogues_5", "Дружеские отношения", "Пройти 5 диалогов со свинкой", AchievementRarity.Common);
+        public static readonly AchievementDefinition Dialogues20 = new AchievementDefinition(
+            "dialogues_20", "Взаимопонимание", "Пройти 20 диалогов со свинкой", AchievementRarity.Common);
         public static readonly AchievementDefinition FirstCheckIn = new AchievementDefinition(
-            "first_check_in", "Отметить свой 1-ый день");
+            "first_check_in", "На старт!", "Отметить свой 1-ый день", AchievementRarity.Common);
+        public static readonly AchievementDefinition CheckIns10 = new AchievementDefinition(
+            "check_ins_10", "Начало конца", "Отметить свой 10-ый день", AchievementRarity.Common);
+        public static readonly AchievementDefinition CheckIns25 = new AchievementDefinition(
+            "check_ins_25", "Ещё много...", "Отметить свой 25-ый день", AchievementRarity.Common);
+        public static readonly AchievementDefinition FirstDiary = new AchievementDefinition(
+            "first_diary", "Летопись", "Впервые написать в дневнике", AchievementRarity.Common);
+        public static readonly AchievementDefinition ClearNight = new AchievementDefinition(
+            "clear_night", "Красивая луна, правда?", "Впервые увидеть ясную ночь", AchievementRarity.Common);
+        public static readonly AchievementDefinition FirstSnow = new AchievementDefinition(
+            "first_snow", "Ура! Первый снег!", "Впервые увидеть снег", AchievementRarity.Common);
+        public static readonly AchievementDefinition Cipher1 = new AchievementDefinition(
+            "cipher_1", "Интересно...", "Разгадать 1 шифр", AchievementRarity.Common);
+        public static readonly AchievementDefinition FirstMoney = new AchievementDefinition(
+            "first_money", "Наконец-то карманные деньги", "Впервые получить деньги", AchievementRarity.Common);
+        public static readonly AchievementDefinition FirstTicket = new AchievementDefinition(
+            "first_ticket", "Надеюсь он не стоит 50000...", "Впервые получить билетик", AchievementRarity.Common);
+        public static readonly AchievementDefinition CheckIns50 = new AchievementDefinition(
+            "check_ins_50", "Уже неплохо!", "Отметить свой 50-ый день", AchievementRarity.Rare);
+        public static readonly AchievementDefinition CheckIns100 = new AchievementDefinition(
+            "check_ins_100", "Время довольно быстро идёт", "Отметить свой 100-ый день", AchievementRarity.Rare);
+        public static readonly AchievementDefinition Dialogues35 = new AchievementDefinition(
+            "dialogues_35", "Хороший друг", "Пройти 35 диалогов со свинкой", AchievementRarity.Rare);
+        public static readonly AchievementDefinition Dialogues50 = new AchievementDefinition(
+            "dialogues_50", "А он ничо такой...", "Пройти 50 диалогов со свинкой", AchievementRarity.Rare);
+        public static readonly AchievementDefinition Cipher3 = new AchievementDefinition(
+            "cipher_3", "Это так волнительно...", "Разгадать 3 шифра", AchievementRarity.Rare);
+        public static readonly AchievementDefinition Swing = new AchievementDefinition(
+            "swing", "Смотри не улети!", "Раскачать качельку", AchievementRarity.Rare);
+        public static readonly AchievementDefinition FirstGems = new AchievementDefinition(
+            "first_gems", "Это что такое?", "Получить первые гемы", AchievementRarity.Rare);
+        public static readonly AchievementDefinition ShakeSnow = new AchievementDefinition(
+            "shake_snow", "Ты тряси тряси смартфон", "Впервые потрясти телефон и осыпать снег с кнопок", AchievementRarity.Rare);
+        public static readonly AchievementDefinition CheckIns180 = new AchievementDefinition(
+            "check_ins_180", "Ещё немного...", "Отметить свой 180-ый день", AchievementRarity.Legendary);
+        public static readonly AchievementDefinition FinalCheckIn = new AchievementDefinition(
+            "final_check_in", "Вместе, навсегда.", "Отметить свой последний день", AchievementRarity.Legendary);
+        public static readonly AchievementDefinition Dialogues100 = new AchievementDefinition(
+            "dialogues_100", "Лучшие друзья", "Пройти 100 диалогов со свинкой", AchievementRarity.Legendary);
+        public static readonly AchievementDefinition Dialogues200 = new AchievementDefinition(
+            "dialogues_200", "Я буду скучать...", "Пройти 200 диалогов со свинкой", AchievementRarity.Legendary);
+        public static readonly AchievementDefinition Cipher7 = new AchievementDefinition(
+            "cipher_7", "Называй меня мастер", "Разгадать 7 шифров", AchievementRarity.Legendary);
+        public static readonly AchievementDefinition Minigames = new AchievementDefinition(
+            "minigames", "Я ждал этого 4, нет, 5 тысяч лет!", "Открыть доступ к мини-играм", AchievementRarity.Legendary);
 
-        private static readonly AchievementDefinition[] BuiltIn = { WelcomeDialogue, FirstCheckIn };
+        private static readonly AchievementDefinition[] BuiltIn =
+        {
+            WelcomeDialogue, Dialogues5, Dialogues20, FirstCheckIn,
+            CheckIns10, CheckIns25, FirstDiary, ClearNight,
+            FirstSnow, Cipher1, FirstMoney, FirstTicket,
+            CheckIns50, CheckIns100, Dialogues35, Dialogues50,
+            Cipher3, Swing, FirstGems, ShakeSnow,
+            CheckIns180, FinalCheckIn, Dialogues100, Dialogues200,
+            Cipher7, Minigames
+        };
         private static readonly Dictionary<string, AchievementSnapshot> Catalogs = new Dictionary<string, AchievementSnapshot>();
         public static IReadOnlyList<AchievementDefinition> All => Catalog(CurrentProfile).definitions;
         private const int Pending = 1;
@@ -95,10 +159,40 @@ namespace LoveChronicle.UI
             if (Catalogs.TryGetValue(profile, out var catalog)) return catalog;
             try { catalog = JsonUtility.FromJson<AchievementSnapshot>(PlayerPrefs.GetString(CatalogKey(profile), "")); }
             catch (ArgumentException) { catalog = null; }
-            if (catalog == null || catalog.definitions == null || catalog.definitions.Length == 0)
-                catalog = new AchievementSnapshot { definitions = BuiltIn, unlockedIds = Array.Empty<string>() };
+            catalog ??= new AchievementSnapshot { unlockedIds = Array.Empty<string>() };
+            catalog.definitions = MergeDefinitions(catalog.definitions);
             Catalogs[profile] = catalog;
             return catalog;
+        }
+
+        private static AchievementDefinition[] MergeDefinitions(AchievementDefinition[] definitions)
+        {
+            var remote = definitions ?? Array.Empty<AchievementDefinition>();
+            // An older server or cache must not replace the new release catalog with two entries.
+            return BuiltIn.Select(local => Array.Find(remote, item => item.Id == local.Id && !string.IsNullOrEmpty(item.title)) ?? local)
+                .Concat(remote.Where(item => !BuiltIn.Any(local => local.Id == item.Id))).ToArray();
+        }
+
+        public static void RestoreCalendarMilestones(int checkIns, string profileId)
+        {
+            if (checkIns >= 1) RestoreFromHistory(FirstCheckIn, profileId);
+            if (checkIns >= 10) RestoreFromHistory(CheckIns10, profileId);
+            if (checkIns >= 25) RestoreFromHistory(CheckIns25, profileId);
+            if (checkIns >= 50) RestoreFromHistory(CheckIns50, profileId);
+            if (checkIns >= 100) RestoreFromHistory(CheckIns100, profileId);
+            if (checkIns >= 180) RestoreFromHistory(CheckIns180, profileId);
+            if (checkIns >= 240) RestoreFromHistory(FinalCheckIn, profileId);
+        }
+
+        public static void RestoreDialogueMilestones(int completedDialogues)
+        {
+            var profile = CurrentProfile;
+            if (completedDialogues >= 5) RestoreFromHistory(Dialogues5, profile);
+            if (completedDialogues >= 20) RestoreFromHistory(Dialogues20, profile);
+            if (completedDialogues >= 35) RestoreFromHistory(Dialogues35, profile);
+            if (completedDialogues >= 50) RestoreFromHistory(Dialogues50, profile);
+            if (completedDialogues >= 100) RestoreFromHistory(Dialogues100, profile);
+            if (completedDialogues >= 200) RestoreFromHistory(Dialogues200, profile);
         }
 
         public static bool CanReplayWelcome => WasReset(WelcomeDialogue, CurrentProfile) && !IsUnlocked(WelcomeDialogue);
@@ -148,6 +242,7 @@ namespace LoveChronicle.UI
 
         public static void RestoreFromHistory(AchievementDefinition achievement, string profileId)
         {
+            if (IsUnlocked(achievement, profileId)) return;
             if (achievement.Id == FirstCheckIn.Id && IsFirstCheckInDeferred(profileId)) return;
             if (WasReset(achievement, profileId ?? CurrentProfile)) return;
 #if UNITY_EDITOR
@@ -215,6 +310,7 @@ namespace LoveChronicle.UI
         public static void ApplySnapshot(AchievementSnapshot snapshot, string profileId)
         {
             if (snapshot == null || snapshot.definitions == null || snapshot.unlockedIds == null) return;
+            snapshot.definitions = MergeDefinitions(snapshot.definitions);
             var previous = Catalog(profileId);
             if (snapshot.generation < previous.generation) return;
             var reset = snapshot.ResetGeneration > previous.generation;

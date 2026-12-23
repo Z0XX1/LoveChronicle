@@ -372,7 +372,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 95536d7f6d6d4361a23259733bd18a61, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::LoveChronicle.UI.DialogueSceneController
+  m_EditorClassIdentifier: LoveChronicle.Game::LoveChronicle.UI.DialogueSceneController
   fadeSeconds: 1
   rotationIcon: {fileID: -7444545901759196449, guid: 4ee210a76fea09241ba216132ae74fb4, type: 3}
   rotationMessage: {fileID: -2379643450784212844, guid: 4ee210a76fea09241ba216132ae74fb4, type: 3}
@@ -392,7 +392,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 877e8c90956240e5b187795821c882bf, type: 3}
   m_Name:
-  m_EditorClassIdentifier: Assembly-CSharp::LoveChronicle.UI.PigDialogueView
+  m_EditorClassIdentifier: LoveChronicle.Game::LoveChronicle.UI.PigDialogueView
   background: {fileID: 826776407}
   pig: {fileID: 2001000023}
   dialogueWindow: {fileID: 2001000033}
@@ -648,7 +648,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 0d635f861b020aa48b3ca77199b0f630, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::LoveChronicle.UI.SafeAreaFitter
+  m_EditorClassIdentifier: LoveChronicle.Bootstrap::LoveChronicle.UI.SafeAreaFitter
 --- !u!1 &2001000010
 GameObject:
   m_ObjectHideFlags: 0
@@ -1244,7 +1244,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 824e2a838c3d5c449be05a282458abb1, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::LoveChronicle.UI.PressableButtonAnimator
+  m_EditorClassIdentifier: LoveChronicle.Game::LoveChronicle.UI.PressableButtonAnimator
   pressedScale: 0.92
   pressSeconds: 0.06
   releaseSeconds: 0.12

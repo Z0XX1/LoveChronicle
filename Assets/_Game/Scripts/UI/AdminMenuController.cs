@@ -215,22 +215,22 @@ namespace LoveChronicle.UI
         private void ShowAchievementEntry(AchievementDefinition achievement, string profile, bool unlocked)
         {
             var card = _ui.Card(_content, "Achievement");
-            var row = _ui.Row(card, 80);
-            var icon = _achievementIcons != null ? _achievementIcons.GetIcon(achievement, unlocked) : null;
+            var row = _ui.Row(card, 116);
+            var icon = _achievementIcons != null ? _achievementIcons.GetIcon(achievement, true) : null;
             if (icon != null)
             {
                 var rect = AdminUi.Rect(row, "Icon");
-                AdminUi.Height(rect, 64, 64);
-                AdminUi.Image(rect, unlocked ? Color.white : AdminUi.Ink, icon).preserveAspect = true;
+                AdminUi.Height(rect, 76, 76);
+                AdminUi.Image(rect, Color.white, icon).preserveAspect = true;
             }
-            var label = _ui.Label(row, achievement.Text, 32);
+            var label = _ui.Label(row, achievement.Title + "\n" + achievement.Text, 28);
             AdminUi.Width(label.rectTransform, 0, 1);
             var action = unlocked ? "Забрать" : "Выдать";
             _ui.Button(row, action, () =>
             {
                 var recipient = profile == "admin" ? "себе" : "игроку";
                 var question = unlocked ? $"Забрать достижение у {(profile == "admin" ? "себя" : "игрока")}?" : $"Выдать достижение {recipient}?";
-                Confirm(question + "\n" + achievement.Text, () => StartCoroutine(MutateAchievements(profile,
+                Confirm(question + "\n" + achievement.Title + "\n" + achievement.Text, () => StartCoroutine(MutateAchievements(profile,
                     Api + "/achievements/" + profile + "/" + UnityEngine.Networking.UnityWebRequest.EscapeURL(achievement.Id),
                     new AchievementPayload { unlocked = !unlocked }, "Обновление достижения...")));
             }, 64, primary: !unlocked, width: 174);

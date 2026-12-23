@@ -16,7 +16,7 @@ namespace LoveChronicle.UI
         [SerializeField] private Sprite lockedIcon;
         [SerializeField] private Entry[] icons;
 
-        public static AchievementIcons Load() => Resources.Load<AchievementIcons>("AchievementIcons");
+        public static AchievementIcons Load() => LoveChronicle.Loading.GameUpdateLoader.LoadAsset<AchievementIcons>("AchievementIcons");
 
         public Sprite GetIcon(AchievementDefinition achievement, bool unlocked)
         {

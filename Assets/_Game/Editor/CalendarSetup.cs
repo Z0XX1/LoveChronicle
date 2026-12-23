@@ -167,7 +167,7 @@ namespace LoveChronicle.Editor
                 "RemainingDaysSHADOW",
                 slotViewport.transform,
                 fontAsset,
-                "365",
+                "240",
                 154f,
                 NumberShadow,
                 new Vector2(0f, -32.25f),
@@ -178,7 +178,7 @@ namespace LoveChronicle.Editor
                 "RemainingDays",
                 slotViewport.transform,
                 fontAsset,
-                "365",
+                "240",
                 154f,
                 TextBrown,
                 new Vector2(0f, -19.75f),
@@ -246,7 +246,7 @@ namespace LoveChronicle.Editor
             var serializedController = new SerializedObject(controller);
             serializedController.FindProperty("apiBaseUrl").stringValue = "http://127.0.0.1:5078";
             serializedController.FindProperty("profileId").stringValue = "wife";
-            serializedController.FindProperty("initialRemainingDays").intValue = 365;
+            serializedController.FindProperty("initialRemainingDays").intValue = 240;
             serializedController.FindProperty("syncIntervalSeconds").floatValue = 1800f;
             serializedController.FindProperty("requestTimeoutSeconds").intValue = 12;
             serializedController.FindProperty("titleText").objectReferenceValue = title;

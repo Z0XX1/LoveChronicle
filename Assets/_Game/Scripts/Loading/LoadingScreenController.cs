@@ -86,13 +86,6 @@ namespace LoveChronicle.Loading
             "5",
             "6"
         };
-        [SerializeField] private int[] regularProgressSteps =
-        {
-            0, 6, 7, 11, 13, 17, 22, 33, 42, 52, 67, 69, 78, 86, 97, 98, 99, 100
-        };
-        [SerializeField] private float regularStepSeconds = 0.18f;
-        [SerializeField] private float sixtySevenHoldSeconds = 1.25f;
-        [SerializeField] private float ninetyNineHoldSeconds = 1.55f;
         [SerializeField] private Vector2 regularMessageChangeRangeSeconds = new Vector2(2f, 3.2f);
 
         [Header("Transition")]
@@ -139,7 +132,6 @@ namespace LoveChronicle.Loading
             loadingLabelFrameSeconds = Mathf.Max(0.04f, loadingLabelFrameSeconds);
             completionCelebrationSeconds = Mathf.Max(0.4f, completionCelebrationSeconds);
             completionStarCount = Mathf.Clamp(completionStarCount, 4, 16);
-            regularStepSeconds = Mathf.Max(0.05f, regularStepSeconds);
             loadingContentFadeSeconds = Mathf.Max(0.05f, loadingContentFadeSeconds);
             transitionPauseSeconds = Mathf.Max(0f, transitionPauseSeconds);
             sceneFadeSeconds = Mathf.Max(0.1f, sceneFadeSeconds);
@@ -177,7 +169,6 @@ namespace LoveChronicle.Loading
 
         private void OnDestroy()
         {
-            AchievementProgress.CancelSync();
             GameAudioSettings.Changed -= OnAudioSettingsChanged;
             if (loadBarButton != null)
             {
@@ -187,15 +178,6 @@ namespace LoveChronicle.Loading
 
         private IEnumerator RunLoadingScreen()
         {
-            _mainSceneLoad = SceneManager.LoadSceneAsync(mainSceneName, LoadSceneMode.Single);
-            if (_mainSceneLoad == null)
-            {
-                SetMessage("НЕ УДАЛОСЬ НАЙТИ ОСНОВНУЮ СЦЕНУ");
-                Debug.LogError("LoveChronicle loading screen could not start scene " + mainSceneName + ".");
-                yield break;
-            }
-
-            _mainSceneLoad.allowSceneActivation = false;
             var isFirstLaunch = ShouldRunFirstLaunch();
             var remainingMessages = isFirstLaunch ? null : CreateRegularMessagePool();
 
@@ -224,12 +206,14 @@ namespace LoveChronicle.Loading
             else
             {
                 var identityCheck = StartCoroutine(RefreshDeviceAccess());
-                yield return RunRegularLoadingSequence(remainingMessages);
                 yield return identityCheck;
                 if (enforceDeviceAuthorization && !_deviceAuthorized) yield return WaitForAuthorization();
             }
 
-            if (_serverReachable) yield return AchievementProgress.Synchronize();
+            if (percentageText != null) percentageText.gameObject.SetActive(true);
+            ConfigureMessagePlacement(false);
+            yield return RunRegularLoadingSequence(remainingMessages ?? CreateRegularMessagePool());
+            if (_mainSceneLoad == null) yield break;
             yield return ActivateMainScene();
         }
 
@@ -429,30 +413,46 @@ namespace LoveChronicle.Loading
         {
             if (remainingMessages.Count > 0)
             {
+                if (string.IsNullOrEmpty(messageText?.text)) SetMessage(TakeRandomRegularMessage(remainingMessages));
                 _messageShuffle = StartCoroutine(ShuffleRegularMessages(remainingMessages));
             }
 
-            var steps = regularProgressSteps ?? Array.Empty<int>();
-            foreach (var rawProgress in steps)
+            SetPercentage(0);
+            SetLoadBarFrame(0);
+            yield return GameUpdateLoader.Initialize(apiBaseUrl, requestTimeoutSeconds, (received, total) =>
             {
-                var progress = Mathf.Clamp(rawProgress, 0, 100);
-                SetPercentage(progress);
-                SetLoadBarFrame(FrameForPercentage(progress));
+                var percent = total > 0 ? Mathf.FloorToInt(100f * received / total) : 0;
+                SetPercentage(percent, received, total);
+                SetLoadBarFrame(FrameForPercentage(percent));
+            });
 
-                if (progress >= 100)
-                {
-                    break;
-                }
-
-                var delay = progress == 67
-                    ? sixtySevenHoldSeconds
-                    : progress == 99
-                        ? ninetyNineHoldSeconds
-                        : regularStepSeconds;
-                yield return new WaitForSecondsRealtime(Mathf.Max(0.05f, delay));
+            if (!GameUpdateLoader.IsReady)
+            {
+                StopLoadingAnimations();
+                SetMessage("НЕ УДАЛОСЬ ЗАГРУЗИТЬ ИГРУ. ПЕРЕЗАПУСТИ ПРИЛОЖЕНИЕ");
+                yield break;
             }
 
-            SetPercentage(100);
+            if (_serverReachable) yield return GameUpdateLoader.SynchronizeAchievements();
+            _mainSceneLoad = GameUpdateLoader.LoadSceneAsync(mainSceneName);
+            if (_mainSceneLoad == null)
+            {
+                StopLoadingAnimations();
+                SetMessage("НЕ УДАЛОСЬ НАЙТИ ОСНОВНУЮ СЦЕНУ");
+                yield break;
+            }
+            _mainSceneLoad.allowSceneActivation = false;
+            while (_mainSceneLoad.progress < 0.9f)
+            {
+                if (!GameUpdateLoader.DownloadedUpdate)
+                {
+                    var percent = Mathf.FloorToInt(_mainSceneLoad.progress / 0.9f * 100f);
+                    SetPercentage(percent);
+                    SetLoadBarFrame(FrameForPercentage(percent));
+                }
+                yield return null;
+            }
+            SetPercentage(100, GameUpdateLoader.DownloadedBytes, GameUpdateLoader.DownloadTotalBytes);
             SetLoadBarFrame(LastLoadBarFrame());
             yield return PlayLoadingCompletion();
         }
@@ -885,6 +885,7 @@ namespace LoveChronicle.Loading
             {
                 yield return null;
             }
+            GameUpdateLoader.ConfirmMainSceneLoaded();
 
             if (presentationCanvasGroup == null)
             {
@@ -1196,11 +1197,17 @@ namespace LoveChronicle.Loading
             }
         }
 
-        private void SetPercentage(int percentage)
+        private void SetPercentage(int percentage, long received = 0, long total = 0)
         {
             if (percentageText != null)
             {
-                percentageText.text = Mathf.Clamp(percentage, 0, 100) + "%";
+                var value = Mathf.Clamp(percentage, 0, 100) + "%";
+                percentageText.rectTransform.sizeDelta = new Vector2(880, percentageText.rectTransform.sizeDelta.y);
+                percentageText.richText = true;
+                if (total > 0)
+                    value += string.Format(System.Globalization.CultureInfo.InvariantCulture,
+                        " <size=65%>({0:F1}/{1:F1}MB)</size>", received / 1048576d, total / 1048576d);
+                percentageText.text = value;
             }
         }
 

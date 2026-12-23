@@ -33,7 +33,7 @@ namespace LoveChronicle.UI
                 return;
             }
 
-            if (!Application.CanStreamedLevelBeLoaded(sceneName))
+            if (!LoveChronicle.Loading.GameUpdateLoader.CanLoadScene(sceneName))
             {
                 Debug.LogError($"Scene '{sceneName}' is missing from the build settings.");
                 return;
@@ -157,7 +157,7 @@ namespace LoveChronicle.UI
             var warning = GameInterfaceSettings.RotationHintEnabled && rotationIcon != null && rotationMessage != null
                 ? CreateRotationWarning(rotationIcon, rotationMessage)
                 : null;
-            var sceneLoad = SceneManager.LoadSceneAsync(sceneName, LoadSceneMode.Single);
+            var sceneLoad = LoveChronicle.Loading.GameUpdateLoader.LoadSceneAsync(sceneName);
             sceneLoad.allowSceneActivation = false;
 
             if (warning != null)

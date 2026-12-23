@@ -51,7 +51,8 @@ public sealed record CalendarSyncResponse(
     IReadOnlyCollection<string> AcknowledgedEventIds,
     IReadOnlyCollection<SecretProgress> Secrets,
     IReadOnlyCollection<string> AcknowledgedSecretEventIds,
-    WelcomeDialogueProgress? WelcomeDialogue = null);
+    WelcomeDialogueProgress? WelcomeDialogue = null,
+    int CheckInCount = 0);
 
 public sealed record WelcomeDialogueProgress(string Outcome, string CompletedAtUtc);
 
@@ -107,7 +108,8 @@ public sealed record CalendarState(
     int RemainingDays,
     long Revision,
     DateOnly? LastCheckInLocalDate,
-    DateTimeOffset UpdatedAt);
+    DateTimeOffset UpdatedAt,
+    int CheckInCount = 0);
 
 public sealed record ValidatedCheckIn(
     Guid EventId,

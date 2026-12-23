@@ -172,7 +172,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: e66d23a8184dc0d42b1932acd7de9307, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::LoveChronicle.Loading.LoadingScreenController
+  m_EditorClassIdentifier: LoveChronicle.Bootstrap::LoveChronicle.Loading.LoadingScreenController
   mainSceneName: Main
   apiBaseUrl: http://127.0.0.1:5078
   androidDevelopmentApiBaseUrl: http://192.168.1.167:5078
@@ -262,10 +262,6 @@ MonoBehaviour:
     \u0423\u0421\u0422\u0420\u041E\u0419\u0421\u0422\u0412\u0415 "
   - "\u0427\u0422\u041E \u0417\u0410 \u041A\u0410\u041C\u0423\u0428\u041A\u0418 \u0420\u0410\u0417\u0411\u0420\u041E\u0421\u0410\u041D\u041D\u042B\u0415
     \u041F\u041E \u0412\u0421\u0415\u0419 \u0418\u0413\u0420\u0415?"
-  regularProgressSteps: 0000000006000000070000000b0000000d0000001100000016000000210000002a0000003400000043000000450000004e0000005600000061000000620000006300000064000000
-  regularStepSeconds: 0.18
-  sixtySevenHoldSeconds: 1.25
-  ninetyNineHoldSeconds: 1.55
   regularMessageChangeRangeSeconds: {x: 2, y: 3.2}
   loadingContentFadeSeconds: 0.75
   transitionPauseSeconds: 0
@@ -1496,7 +1492,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 0d635f861b020aa48b3ca77199b0f630, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::LoveChronicle.UI.SafeAreaFitter
+  m_EditorClassIdentifier: LoveChronicle.Bootstrap::LoveChronicle.UI.SafeAreaFitter
 --- !u!114 &1354531767
 MonoBehaviour:
   m_ObjectHideFlags: 0

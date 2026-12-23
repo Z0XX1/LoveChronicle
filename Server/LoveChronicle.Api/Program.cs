@@ -27,6 +27,7 @@ builder.Services.AddSingleton<AdminRepository>();
 builder.Services.AddSingleton<AchievementRepository>();
 
 var app = builder.Build();
+app.MapGameUpdates();
 var repository = app.Services.GetRequiredService<CalendarRepository>();
 await repository.InitializeAsync();
 await app.Services.GetRequiredService<AdminRepository>().InitializeAsync();
@@ -138,7 +139,7 @@ app.MapGet("/api/v1/calendar/{profileId}", async (
         return Results.BadRequest(new { success = false, error = "Invalid profileId." });
     }
 
-    var state = await repo.GetOrCreateStateAsync(profileId, 365, cancellationToken);
+    var state = await repo.GetOrCreateStateAsync(profileId, 240, cancellationToken);
     var secrets = await repo.GetSecretsAsync(profileId, cancellationToken);
     var welcomeDialogue = await repo.GetWelcomeDialogueAsync(profileId, cancellationToken);
     return Results.Ok(new CalendarSyncResponse(
@@ -151,7 +152,8 @@ app.MapGet("/api/v1/calendar/{profileId}", async (
         Array.Empty<string>(),
         secrets,
         Array.Empty<string>(),
-        welcomeDialogue));
+        welcomeDialogue,
+        state.CheckInCount));
 });
 
 app.MapPost("/api/v1/diary/sync", async (
@@ -249,7 +251,8 @@ app.MapPut("/api/v1/admin/calendar/{profileId}", async (
         DateTimeOffset.UtcNow.ToString("O"),
         Array.Empty<string>(),
         secrets,
-        Array.Empty<string>()));
+        Array.Empty<string>(),
+        CheckInCount: state.CheckInCount));
 });
 
 app.MapPut("/api/v1/admin/secrets/{profileId}/{secretId}", async (

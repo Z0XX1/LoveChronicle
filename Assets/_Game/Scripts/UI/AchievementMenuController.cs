@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Linq;
 using LoveChronicle.Diary;
 using TMPro;
 using UnityEngine;
@@ -187,37 +188,50 @@ namespace LoveChronicle.UI
             var count = 0;
             foreach (var achievement in AchievementProgress.All)
                 if (AchievementProgress.IsUnlocked(achievement)) count++;
-            AddHeading($"ОТКРЫТЫЕ {count}/{AchievementProgress.All.Count}");
-            foreach (var achievement in AchievementProgress.All)
-                if (AchievementProgress.IsUnlocked(achievement)) AddPlaque(achievement, true);
-            AddHeading("ЗАКРЫТЫЕ");
-            foreach (var achievement in AchievementProgress.All)
-                if (!AchievementProgress.IsUnlocked(achievement)) AddPlaque(achievement, false);
+            var total = AchievementProgress.All.Count;
+            if (count > 0)
+                AddProgressHeading($"ПРОГРЕСС {Mathf.FloorToInt(100f * count / total)}%");
+            AddHeading($"ОТКРЫТО {count}");
+            AddEntries(true);
+            AddHeading($"ЗАКРЫТО {total - count}");
+            AddEntries(false);
             _content.anchoredPosition = Vector2.zero;
+        }
+
+        private void AddEntries(bool unlocked)
+        {
+            foreach (var achievement in AchievementProgress.All.OrderBy(item => item.rarity))
+                if (AchievementProgress.IsUnlocked(achievement) == unlocked) AddPlaque(achievement, unlocked);
+        }
+
+        private void AddProgressHeading(string title)
+        {
+            var row = AdminUi.Rect(_content, "Progress");
+            AdminUi.Height(row, 64);
+            var label = row.gameObject.AddComponent<DiaryTitleGraphic>();
+            label.Configure(titleAlphabet, 7f, HeadingInk, centerVisibleGlyphs: true);
+            label.SetTitle(title);
         }
 
         private void AddHeading(string title)
         {
             var row = AdminUi.Rect(_content, "Category");
-            AdminUi.Height(row, 64);
-            var layout = row.gameObject.AddComponent<HorizontalLayoutGroup>();
-            layout.childAlignment = TextAnchor.MiddleLeft;
-            layout.padding.left = 14;
-            layout.spacing = 18;
-            layout.childControlHeight = layout.childControlWidth = true;
-            layout.childForceExpandHeight = layout.childForceExpandWidth = false;
+            AdminUi.Height(row, 64, AchievementPlaqueLayout.Size(plaqueSprite).x);
             var labelRect = AdminUi.Rect(row, "Label");
+            labelRect.anchorMin = labelRect.anchorMax = new Vector2(0, 0.5f);
+            labelRect.pivot = new Vector2(0, 0.5f);
+            labelRect.anchoredPosition = new Vector2(14, 0);
             var label = labelRect.gameObject.AddComponent<DiaryTitleGraphic>();
             label.Configure(titleAlphabet, 7f, HeadingInk, centerVisibleGlyphs: true);
             label.SetTitle(title);
-            AdminUi.Height(labelRect, 56, label.PreferredWidth);
+            labelRect.sizeDelta = new Vector2(label.PreferredWidth, 56);
             var line = AdminUi.Rect(row, "Line");
-            AdminUi.Height(line, 7);
-            var visibleLine = AdminUi.Rect(line, "VisibleLine");
-            visibleLine.anchorMin = Vector2.zero;
-            visibleLine.anchorMax = new Vector2(0.9f, 1);
-            visibleLine.offsetMin = visibleLine.offsetMax = Vector2.zero;
-            AdminUi.Image(visibleLine, HeadingInk);
+            // Both count headings use the same reserved text column and line endpoints.
+            line.anchorMin = new Vector2(0.42f, 0.5f);
+            line.anchorMax = new Vector2(0.94f, 0.5f);
+            line.offsetMin = new Vector2(0, -3.5f);
+            line.offsetMax = new Vector2(0, 3.5f);
+            AdminUi.Image(line, HeadingInk);
         }
 
         private void AddPlaque(AchievementDefinition achievement, bool unlocked)
@@ -225,26 +239,42 @@ namespace LoveChronicle.UI
             var row = AdminUi.Rect(_content, achievement.Id);
             var size = AchievementPlaqueLayout.Size(plaqueSprite);
             AdminUi.Height(row, size.y, size.x);
-            AdminUi.Image(row, unlocked ? Color.white : new Color(0.88f, 0.84f, 0.78f, 1), plaqueSprite);
+            AchievementPlaqueLayout.CreateBackground(row, plaqueSprite, unlocked ? Color.white : new Color(0.88f, 0.84f, 0.78f, 1));
             var icon = _icons != null ? _icons.GetIcon(achievement, unlocked) : null;
             var iconImage = AchievementPlaqueLayout.CreateIcon(row);
             AchievementPlaqueLayout.SetIcon(iconImage, icon);
             iconImage.color = unlocked ? Color.white : LockedInk;
-            var text = AdminUi.Rect(row, "Description").gameObject.AddComponent<TextMeshProUGUI>();
-            AchievementPlaqueLayout.ConfigureText(text, font);
-            AchievementPlaqueLayout.SetTextArea(text, icon != null);
-            text.text = unlocked ? achievement.Text : "???";
-            text.color = unlocked ? EntryInk : LockedInk;
+            var title = AdminUi.Rect(row, "Title").gameObject.AddComponent<TextMeshProUGUI>();
+            AchievementPlaqueLayout.ConfigureText(title, font);
+            title.color = unlocked ? EntryInk : LockedInk;
+            title.text = unlocked ? achievement.Title : "???";
+            if (!unlocked)
+            {
+                AchievementPlaqueLayout.SetTextArea(title, icon != null);
+                return;
+            }
+
+            var description = AdminUi.Rect(row, "Description").gameObject.AddComponent<TextMeshProUGUI>();
+            AchievementPlaqueLayout.ConfigureDetails(title, description, font, icon != null);
+            description.text = achievement.Text;
+            description.color = EntryInk;
         }
     }
 
     internal static class AchievementPlaqueLayout
     {
         private const float PixelScale = 6.4f;
-        private const float IconPixelScale = 3.2f;
-        private const float IconColumnWidth = 108f;
+        private const float IconColumnWidth = 142f;
 
-        public static Vector2 Size(Sprite sprite) => sprite.rect.size * PixelScale;
+        public static Vector2 Size(Sprite sprite) => new Vector2(sprite.rect.width * PixelScale, 213f);
+
+        public static Image CreateBackground(RectTransform rect, Sprite sprite, Color color)
+        {
+            var image = AdminUi.Image(rect, color, sprite);
+            image.type = Image.Type.Sliced;
+            image.pixelsPerUnitMultiplier = 1f / PixelScale;
+            return image;
+        }
 
         public static void ConfigureText(TMP_Text text, TMP_FontAsset font)
         {
@@ -267,6 +297,24 @@ namespace LoveChronicle.UI
             text.rectTransform.offsetMax = -new Vector2(7, 5) * PixelScale;
         }
 
+        public static void ConfigureDetails(TMP_Text title, TMP_Text description, TMP_FontAsset font, bool hasIcon)
+        {
+            ConfigureText(title, font);
+            ConfigureText(description, font);
+            title.fontSize = title.fontSizeMax = 38;
+            title.fontSizeMin = 24;
+            description.fontSize = description.fontSizeMax = 30;
+            description.fontSizeMin = 23;
+            title.alignment = description.alignment = TextAlignmentOptions.MidlineLeft;
+            title.richText = description.richText = false;
+            SetTextArea(title, hasIcon);
+            SetTextArea(description, hasIcon);
+            title.rectTransform.anchorMin = new Vector2(0, 0.49f);
+            title.rectTransform.offsetMin = new Vector2(title.rectTransform.offsetMin.x, 0);
+            description.rectTransform.anchorMax = new Vector2(1, 0.49f);
+            description.rectTransform.offsetMax = new Vector2(description.rectTransform.offsetMax.x, -4);
+        }
+
         public static Image CreateIcon(Transform parent)
         {
             var rect = AdminUi.Rect(parent, "Icon");
@@ -281,7 +329,12 @@ namespace LoveChronicle.UI
         {
             image.sprite = sprite;
             image.gameObject.SetActive(sprite != null);
-            if (sprite != null) image.rectTransform.sizeDelta = sprite.rect.size * IconPixelScale;
+            if (sprite != null)
+            {
+                var scale = sprite.rect.width == 34f && sprite.rect.height == 34f ? 4f :
+                    Mathf.Min(3.2f, 116f / Mathf.Max(sprite.rect.width, sprite.rect.height));
+                image.rectTransform.sizeDelta = sprite.rect.size * scale;
+            }
         }
     }
 }

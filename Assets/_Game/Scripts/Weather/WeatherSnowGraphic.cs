@@ -107,17 +107,17 @@ namespace LoveChronicle.Weather
             }
         }
 
-        public void ShakeOffSnow(Vector3 acceleration)
+        public bool ShakeOffSnow(Vector3 acceleration)
         {
             if (!_physicsEnabled || !_hasPiles)
             {
-                return;
+                return false;
             }
 
             var pixel = rectTransform.rect.width / 180f;
             if (pixel <= 0f)
             {
-                return;
+                return false;
             }
 
             // Use the current button positions, including any UI animation still in progress.
@@ -125,11 +125,12 @@ namespace LoveChronicle.Weather
             var impulse = Mathf.Lerp(1.7f, 2.7f, Mathf.InverseLerp(1.3f, 3f, acceleration.magnitude));
             var horizontalBias = Mathf.Clamp(acceleration.x, -1f, 1f) * 0.45f;
             var chunksPerButton = Mathf.Max(1, MaxSnowChunks / Mathf.Max(1, _surfaces.Length));
+            var shed = false;
             foreach (var surface in _surfaces)
             {
                 if (surface.Visible)
                 {
-                    ShedSnow(surface, pixel, impulse, horizontalBias, chunksPerButton);
+                    shed |= ShedSnow(surface, pixel, impulse, horizontalBias, chunksPerButton);
                 }
                 else
                 {
@@ -139,9 +140,10 @@ namespace LoveChronicle.Weather
 
             _hasPiles = false;
             SetVerticesDirty();
+            return shed;
         }
 
-        private void ShedSnow(SnowSurface surface, float pixel, float impulse, float horizontalBias, int chunkBudget = int.MaxValue)
+        private bool ShedSnow(SnowSurface surface, float pixel, float impulse, float horizontalBias, int chunkBudget = int.MaxValue)
         {
             var desiredChunks = 0;
             if (chunkBudget != int.MaxValue)
@@ -156,6 +158,7 @@ namespace LoveChronicle.Weather
             }
 
             var candidate = 0;
+            var shed = false;
             var spawnRate = desiredChunks > chunkBudget ? (float)chunkBudget / desiredChunks : 1f;
             for (var i = 0; i < surface.Heights.Length; i++)
             {
@@ -166,6 +169,7 @@ namespace LoveChronicle.Weather
                     continue;
                 }
 
+                shed = true;
                 var side = i < surface.Heights.Length / 2 ? -1f : 1f;
                 var x = Mathf.Lerp(surface.Left, surface.Right, (i + 0.5f) / surface.Heights.Length);
                 var chunks = Mathf.Clamp(Mathf.CeilToInt(amount / 2.5f), 1, 3);
@@ -182,6 +186,7 @@ namespace LoveChronicle.Weather
                     SpawnChunk(new Vector2(x, y), side + horizontalBias, pixel, impulse);
                 }
             }
+            return shed;
         }
 
         public void Advance(float strength, float wind, float deltaTime)

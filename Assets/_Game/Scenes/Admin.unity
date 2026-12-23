@@ -448,7 +448,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 2ea36287983b43e2a9513d2f9cfb265e, type: 3}
   m_Name:
-  m_EditorClassIdentifier: Assembly-CSharp::LoveChronicle.UI.AdminMenuController
+  m_EditorClassIdentifier: LoveChronicle.Game::LoveChronicle.UI.AdminMenuController
   dialogueFont: {fileID: 11400000, guid: 855ceb45ed14b7141a238ae124071d41, type: 2}
   interfaceFont: {fileID: 11400000, guid: 2e498d1c8094910479dc3e1b768306a4, type: 2}
   dropdownArrow: {fileID: 4123272745221600970, guid: c7a328fdbaccf8b4183a1b2f73ba2b6a, type: 3}

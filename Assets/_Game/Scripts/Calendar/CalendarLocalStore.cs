@@ -9,7 +9,7 @@ namespace LoveChronicle.Calendar
 {
     public sealed class CalendarLocalStore
     {
-        private const int CurrentSchemaVersion = 3;
+        private const int CurrentSchemaVersion = 4;
 
         private readonly string _profileId;
         private readonly int _initialRemainingDays;
@@ -133,6 +133,15 @@ namespace LoveChronicle.Calendar
             if (loadedSchemaVersion < 3)
             {
                 MigratePendingCheckInsToYekaterinburgDay(state);
+            }
+
+            // Unsynchronized installations can migrate their old default without losing pending check-ins.
+            // Existing server profiles receive the authoritative migrated value on their next sync.
+            if (loadedSchemaVersion < 4 && _initialRemainingDays == 240 &&
+                state.serverRevision == 0 && string.IsNullOrEmpty(state.lastSuccessfulSyncUtc) &&
+                state.remainingDays == 365 - state.pendingCheckIns.Count)
+            {
+                state.remainingDays = Math.Max(0, 240 - state.pendingCheckIns.Count);
             }
 
             state.schemaVersion = CurrentSchemaVersion;

@@ -118,3 +118,7 @@ InitTestScene*.unity*
 /Server/**/bin/
 /Server/**/obj/
 /Server/.env
+/Server/Updates/
+/Assets/StreamingAssets/GameUpdate/
+/Assets/StreamingAssets/GameUpdate.meta
+/ProjectSettings/LoveChronicleUpdateBase.json

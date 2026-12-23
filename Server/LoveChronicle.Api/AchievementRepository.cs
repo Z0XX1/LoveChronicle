@@ -12,7 +12,6 @@ public sealed record AchievementUpdateRequest(bool Unlocked);
 
 public sealed class AchievementRepository(NpgsqlDataSource dataSource)
 {
-    private static readonly string[] ClientAchievements = ["welcome_dialogue", "first_check_in"];
     private sealed record ProfileState(long Generation, long ResetGeneration, DateTime? ResetAt);
     private sealed record Revocation(long Generation, DateTime ResetAt);
 
@@ -53,17 +52,17 @@ public sealed class AchievementRepository(NpgsqlDataSource dataSource)
         var unlocked = await ReadUnlockedAsync(connection, transaction, profile, ct);
         var previous = unlocked.ToHashSet(StringComparer.Ordinal);
         if (generation >= current.ResetGeneration && generation <= current.Generation)
-            unlocked.UnionWith(claims.Intersect(ClientAchievements).Where(id =>
+            unlocked.UnionWith(claims.Intersect(AchievementCatalog.ClientAchievements).Where(id =>
                 !revocations.TryGetValue(id, out var revoked) || generation >= revoked.Generation));
 
         // Each revoked achievement starts counting again from its own reset date.
-        var lockedRules = AchievementCatalog.Rules.Where(rule => !unlocked.Contains(rule.Definition.Id))
+        var lockedRules = AchievementCatalog.Rules.Where(rule => rule.IsMet != null && !unlocked.Contains(rule.Definition.Id))
             .GroupBy(rule => revocations.TryGetValue(rule.Definition.Id, out var revoked) ? revoked.ResetAt : current.ResetAt);
         foreach (var group in lockedRules)
         {
             var facts = await ReadFactsAsync(connection, transaction, profile, group.Key, ct);
             foreach (var rule in group)
-                if (rule.IsMet(facts)) unlocked.Add(rule.Definition.Id);
+                if (rule.IsMet!(facts)) unlocked.Add(rule.Definition.Id);
         }
 
         var newlyUnlocked = unlocked.Except(previous).ToArray();
@@ -177,18 +176,19 @@ public sealed class AchievementRepository(NpgsqlDataSource dataSource)
                 (SELECT count(*) FROM calendar_check_ins c
                 WHERE c.profile_id=@profile AND (@reset IS NULL OR c.client_created_at>@reset)),
                 (SELECT count(*) FROM diary_entries e
-                WHERE e.profile_id=@profile AND btrim(e.entry_text)<>'' AND (@reset IS NULL OR e.edited_at>@reset)),
+                WHERE e.profile_id=@profile AND btrim(e.entry_text)<>''
+                AND (e.admin_edit_id IS NULL OR e.edit_id<>e.admin_edit_id)
+                AND e.local_date < ((now() AT TIME ZONE 'UTC') - interval '1 hour')::date
+                AND (@reset IS NULL OR e.edited_at>@reset)),
                 ARRAY(SELECT r.dialogue_id::text FROM dialogue_runs r
                 WHERE r.profile_id=@profile AND (r.progress::jsonb->>'completed')::boolean
-                AND (@reset IS NULL OR r.updated_at>@reset)),
-                (SELECT count(*) FROM calendar_secrets s
-                WHERE s.profile_id=@profile AND s.is_unlocked AND (@reset IS NULL OR s.unlocked_at>@reset));
+                AND (@reset IS NULL OR r.updated_at>@reset));
             """, connection, transaction);
         command.Parameters.AddWithValue("profile", profile);
         command.Parameters.AddWithValue("reset", NpgsqlTypes.NpgsqlDbType.TimestampTz, (object?)resetAt ?? DBNull.Value);
         await using var reader = await command.ExecuteReaderAsync(ct);
         await reader.ReadAsync(ct);
-        return new AchievementFacts(reader.GetBoolean(0), reader.GetInt64(1), reader.GetInt64(2), reader.GetFieldValue<string[]>(3), reader.GetInt64(4));
+        return new AchievementFacts(reader.GetBoolean(0), reader.GetInt64(1), reader.GetInt64(2), reader.GetFieldValue<string[]>(3));
     }
 
     private static AchievementSnapshot Snapshot(ProfileState profile, HashSet<string> unlocked, Dictionary<string, Revocation> revocations) =>

@@ -112,6 +112,7 @@ namespace LoveChronicle.Weather
         private float _nextSeasonCheck;
         private float _nextRemoteSyncAt;
         private int _lastThunderEvent = -1;
+        private bool _sawClearNight, _sawSnow;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetSession()
@@ -261,7 +262,8 @@ namespace LoveChronicle.Weather
             _snowShake.SetActive(listenForShake);
             if (listenForShake && _snowShake.TryDetect(snowShakeThreshold, snowShakeWindow, out var impulse))
             {
-                _snow.ShakeOffSnow(impulse);
+                if (_snow.ShakeOffSnow(impulse))
+                    AchievementProgress.Unlock(AchievementProgress.ShakeSnow);
             }
         }
 
@@ -577,6 +579,17 @@ namespace LoveChronicle.Weather
             if (pageSlider != null && pageSlider.IsOpen)
             {
                 return;
+            }
+
+            if (!SceneTransition.IsRunning && Application.isFocused)
+            {
+                var clearNight = _backgroundWeather == WeatherKind.ClearNight && _currentLook.Lighting.y > 0.8f &&
+                    _currentLook.Conditions.w < 0.35f;
+                var snow = _currentLook.Conditions.y > 0.1f;
+                if (clearNight && !_sawClearNight) AchievementProgress.Unlock(AchievementProgress.ClearNight);
+                if (snow && !_sawSnow) AchievementProgress.Unlock(AchievementProgress.FirstSnow);
+                _sawClearNight = clearNight;
+                _sawSnow = snow;
             }
 
             _material.SetVector(ConditionsId, _currentLook.Conditions);

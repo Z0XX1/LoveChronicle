@@ -1,5 +1,7 @@
 # LoveChronicle — отчёт по этапу 1
 
+> Исторический отчёт. Текущую структуру и готовность проекта см. в [docs/architecture.md](docs/architecture.md) и [docs/status.md](docs/status.md).
+
 ## 1. Версия Unity
 
 - Unity Editor: `6000.3.22f1` (`1c726e1fb402`).
